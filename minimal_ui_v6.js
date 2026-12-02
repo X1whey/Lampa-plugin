@@ -114,17 +114,17 @@
 
     // ---------- CSS-модули (только то, что понимает Chromium 56+) ----------
     var META_CSS = [
-        '.card--mu .card__view{background:#202226;border-radius:var(--mu-r)}',
+        '.card--mu .card__view{background:#202226;border-radius:var(--mu-r);overflow:hidden}',
         '.card--mu .card__view.mu-loaded{background:transparent}',
-        '.card--mu .card__img{opacity:0;border-radius:var(--mu-r)}',
+        '.card--mu .card__img{opacity:0;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:var(--mu-r)}',
         '.card--mu .card__img.mu-ready,body.light--version .card--mu .card__img{opacity:1}',
         '.card--mu .card__quality{display:none}',
         '.card--mu .card__marker{right:.4em;top:.4em;left:auto;bottom:auto}',
         '.card--mu .card__icons{top:2.2em}',
         '.card--mu.card--tv .card__type{display:none}',
-        '.card--mu.card--tv .card__type.mu-ep{display:flex;box-sizing:border-box;left:0;top:0;padding:.5em .8em;border-radius:var(--mu-r) 0 calc(var(--mu-r)*.6) 0;color:#fff;background:rgba(0,0,0,.8);font-size:.85em;font-weight:700;line-height:1;white-space:nowrap}',
+        '.card--mu.card--tv .card__type.mu-ep{display:flex;box-sizing:border-box;left:0;top:0;padding:.5em .8em;border-radius:0 0 calc(var(--mu-r)*.6) 0;color:#fff;background:rgba(0,0,0,.8);font-size:.85em;font-weight:700;line-height:1;white-space:nowrap}',
         // затемнение — слой ровно по форме постера (inset:0 + тот же радиус), градиент только снизу
-        '.card--mu .card__metadata{position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:0 .7em .65em;color:#fff;border-radius:var(--mu-r);overflow:hidden;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.92) 0,rgba(0,0,0,.72) 24%,rgba(0,0,0,.32) 42%,rgba(0,0,0,0) 60%)}',
+        '.card--mu .card__metadata{position:absolute;left:-1px;top:0;right:-1px;bottom:-1px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:0 calc(.7em + 1px) calc(.65em + 1px);color:#fff;border-radius:var(--mu-r);pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.92) 0,rgba(0,0,0,.72) 24%,rgba(0,0,0,.32) 42%,rgba(0,0,0,0) 60%)}',
         '.card--mu .card__metadata>*{flex-shrink:0}',
         '.card--wide .card__metadata{background:none;z-index:1}',
         '.metadata__genres{font-size:.85em;opacity:.9;margin-bottom:.3em}',
@@ -283,12 +283,18 @@
         // 3. рамка и увеличение выбранной карточки
         var frame = str('mu_frame'), FR = '.card.focus .card__view::after,.card.hover .card__view::after';
         var sc = fx ? (SCALE[str('mu_scale')] || null) : null;
+        var GAP = '.3em', FW = (frame === 'thin' || frame === 'none') ? '.12em' : '.3em';
         if (frame === 'none' && sc) css.push(FR + '{display:none!important}');
-        else if (meta || rad || acc || frame !== 'def') {
-            var GAP = '.3em', FW = (frame === 'thin' || frame === 'none') ? '.12em' : '.3em';
-            css.push(FR + '{top:-' + GAP + '!important;left:-' + GAP + '!important;right:-' + GAP + '!important;bottom:-' + GAP + '!important;box-sizing:border-box!important;border-width:' + FW + '!important;border-radius:calc(var(--mu-r) + ' + GAP + ')!important' + (acc ? ';border-color:' + acc + '!important' : '') + '}');
+        else {
+            // наши карточки: рамка — тень вокруг постера (зазор + линия). Она сама повторяет скругление, края не расходятся.
+            if (meta) {
+                css.push('.card--mu.focus .card__view::after,.card--mu.hover .card__view::after{display:none!important}');
+                css.push('.card--mu.focus .card__view,.card--mu.hover .card__view{box-shadow:0 0 0 ' + GAP + ' ' + (bg ? bg[0] : '#101114') + ',0 0 0 calc(' + GAP + ' + ' + FW + ') ' + (acc || '#fff') + '}');
+            }
+            // остальные карточки: обычная рамка Lampa с ровным радиусом и зазором
+            if (rad || acc || frame !== 'def') css.push(FR + '{top:-' + GAP + '!important;left:-' + GAP + '!important;right:-' + GAP + '!important;bottom:-' + GAP + '!important;box-sizing:border-box!important;border-width:' + FW + '!important;border-radius:calc(var(--mu-r) + ' + GAP + ')!important' + (acc ? ';border-color:' + acc + '!important' : '') + '}');
         }
-        if (sc) { css.push('.card .card__view{transition:transform .2s ease}'); css.push('.card.focus .card__view,.card.hover .card__view{transform:scale(' + sc + ');-webkit-backface-visibility:hidden;backface-visibility:hidden}'); }
+        if (sc) { css.push('.card .card__view{transition:transform .2s ease}'); css.push('.card.focus .card__view,.card.hover .card__view{transform:scale(' + sc + ')}'); }
 
         // 4. меню и шапка
         if (str('mu_menu') === 'min') {
