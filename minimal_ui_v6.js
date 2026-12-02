@@ -1213,7 +1213,7 @@
     function resetAll() { Object.keys(DEF).forEach(function (k) { Lampa.Storage.set(k, DEF[k]); }); apply(); notify('Настройки сброшены'); refreshSettings(); }
 
     function addSettings() {
-        Lampa.SettingsApi.addComponent({ component: COMPONENT, name: 'Минимализм', icon: ICON });
+        Lampa.SettingsApi.addComponent({ component: COMPONENT, name: 'custom', icon: ICON });
         function A(param, field, fn) { Lampa.SettingsApi.addParam({ component: COMPONENT, param: param, field: field, onChange: fn }); }
         function title(n) { A({ type: 'title' }, { name: n }); }
         function trig(k, n, d) { A({ name: k, type: 'trigger', default: DEF[k] }, { name: n, description: d }); }
@@ -1310,6 +1310,10 @@
         button('mu_clear', 'Очистить кэш', 'Качество, постеры, подсказки', function () {
             if (qCache) qCache.clear(); if (pCache) pCache.clear(); SG.cache = {}; PRE.full = {}; PRE.fullO = []; PRE.logo = {}; PRE.det = {}; PRE.detN = 0; PRE.seen = {}; PRE.seenN = 0; notify('Кэш очищен');
         });
+
+        title('by Nimiksik');
+        title('Telegram: clugg');
+        title('Made with Claude');
     }
 
     // ---------- запуск ----------
