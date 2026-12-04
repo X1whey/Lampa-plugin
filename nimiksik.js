@@ -118,25 +118,24 @@
     var RVL = ['.mu-ap__logo', '.mu-ap__meta', '.mu-ap__ratings', '.mu-ap__tag', '.mu-ap__dw', '.mu-ap__info', '.mu-ap__status'];
     var P = 'body:not(.true--mobile) ';
 
-    // ---------- Hero-баннер на главном экране ----------
+    // ---------- Hero-баннер на главном экране (в стиле Apple TV без кнопок) ----------
     var HERO_CSS = [
-        '.mu-hero{position:relative;width:100%;height:62vh;min-height:22em;max-height:38em;margin-bottom:1.1em;overflow:hidden;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 3em 2em}',
-        '.mu-hero__bg{position:fixed;top:0;left:0;right:0;height:82vh;z-index:0;pointer-events:none;overflow:hidden}',
+        '.mu-hero{position:relative;width:100%;height:56vh;min-height:19em;max-height:33em;margin-bottom:1em;overflow:hidden;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:space-between;padding:0 3em 1.7em}',
+        '.mu-hero__bg{position:fixed;top:0;left:0;right:0;height:78vh;z-index:0;pointer-events:none;overflow:hidden}',
         '.mu-hero__img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0}',
         '.mu-hero__img.show{opacity:1}',
-        '.mu-hero__scrim{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,rgba(11,12,14,.92) 0%,rgba(11,12,14,.62) 34%,rgba(11,12,14,.14) 62%,rgba(11,12,14,0) 85%),linear-gradient(0deg,#0b0c0e 0%,rgba(11,12,14,.78) 18%,rgba(11,12,14,0) 52%)}',
+        '.mu-hero__scrim{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,rgba(11,12,14,.92) 0%,rgba(11,12,14,.58) 36%,rgba(11,12,14,.12) 64%,rgba(11,12,14,0) 88%),linear-gradient(0deg,#0b0c0e 0%,rgba(11,12,14,.82) 18%,rgba(11,12,14,0) 50%)}',
         '.mu-hero__body{position:relative;z-index:2;max-width:44vw;display:flex;flex-direction:column;align-items:flex-start}',
-        '.mu-hero__badge{display:inline-flex;align-items:center;padding:.26em .72em;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:.8em;font-weight:700;letter-spacing:.02em;margin-bottom:.6em}',
-        '.mu-hero__logo{margin-bottom:.5em;min-height:2em;display:flex;align-items:flex-end}',
-        '.mu-hero__logo img{display:block;max-width:25vw;max-height:105px;width:auto;height:auto;object-fit:contain;object-position:left bottom}',
-        '.mu-hero__title{font-size:2.3em;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:#fff;margin-bottom:.32em}',
-        '.mu-hero__meta{display:flex;align-items:center;flex-wrap:wrap;font-size:.96em;font-weight:600;color:rgba(255,255,255,.88);margin-bottom:.48em}',
+        '.mu-hero__badge{display:inline-flex;align-items:center;padding:.22em .65em;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.92);font-size:.76em;font-weight:700;letter-spacing:.02em;margin-bottom:.5em}',
+        '.mu-hero__logo{margin-bottom:.45em;min-height:1.8em;display:flex;align-items:flex-end}',
+        '.mu-hero__logo img{display:block;max-width:24vw;max-height:92px;width:auto;height:auto;object-fit:contain;object-position:left bottom}',
+        '.mu-hero__title{font-size:2.15em;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:#fff;margin-bottom:.3em}',
+        '.mu-hero__meta{display:flex;align-items:center;flex-wrap:wrap;font-size:.92em;font-weight:600;color:rgba(255,255,255,.86);margin-bottom:.42em}',
         '.mu-hero__meta span{margin-right:.65em}',
-        '.mu-hero__descr{font-size:.94em;line-height:1.4;color:rgba(255,255,255,.78);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:1em;max-width:38vw}',
-        '.mu-hero__actions{display:flex;align-items:center}',
-        '.mu-hero__btn{display:inline-flex;align-items:center;justify-content:center;height:2.75em;padding:0 1.6em;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:.98em;font-weight:700;margin-right:.75em}',
-        '.mu-hero__btn svg{width:1.15em;height:1.15em;margin-right:.5em;fill:currentColor}',
-        '.mu-hero__btn.focus,.mu-hero__btn.hover{background:#fff!important;color:#0b0c0e!important}',
+        '.mu-hero__descr{font-size:.9em;line-height:1.38;color:rgba(255,255,255,.76);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:36vw}',
+        '.mu-hero__dots{position:relative;z-index:2;display:flex;align-items:center;padding-bottom:.2em}',
+        '.mu-hero__dot{width:.42em;height:.42em;border-radius:50%;background:rgba(255,255,255,.32);margin-left:.45em}',
+        '.mu-hero__dot.active{width:1.15em;border-radius:999px;background:#fff}',
         '.mu-hero-active .items-line:first-of-type{position:relative;z-index:2}',
         '.mu-hero-active .items-line__title{font-size:1.28em!important;font-weight:700!important;letter-spacing:-.01em!important;color:#fff!important}'
     ].join('');
@@ -390,12 +389,13 @@
     }
     var schedule = debounce(apply, 40);
 
-    // ---------- Hero-секция на главном экране ----------
-    var HERO = { el: null, bg: null, img: null, card: null, act: null };
+    // ---------- Hero-секция на главном экране (в стиле Apple TV, без кнопок) ----------
+    var HERO = { el: null, bg: null, img: null, card: null, act: null, list: [], idx: 0, timer: null };
     function destroyHero() {
+        if (HERO.timer) { clearInterval(HERO.timer); HERO.timer = null; }
         if (HERO.el && HERO.el.parentNode) HERO.el.parentNode.removeChild(HERO.el);
         if (HERO.bg && HERO.bg.parentNode) HERO.bg.parentNode.removeChild(HERO.bg);
-        HERO.el = null; HERO.bg = null; HERO.img = null; HERO.card = null; HERO.act = null;
+        HERO.el = null; HERO.bg = null; HERO.img = null; HERO.card = null; HERO.act = null; HERO.list = []; HERO.idx = 0;
     }
     function getCachedLogo(type, id, cb) {
         if (lite()) return cb(null);
@@ -407,10 +407,26 @@
             cb(u || null);
         }).fail(function () { cb(null); });
     }
+    function renderHeroDots() {
+        if (!HERO.el) return;
+        var dotsEl = HERO.el.querySelector('.mu-hero__dots');
+        if (!dotsEl) return;
+        var count = Math.min(HERO.list.length, 6);
+        if (count < 2) { dotsEl.innerHTML = ''; return; }
+        var h = '';
+        for (var i = 0; i < count; i++) {
+            h += '<span class="mu-hero__dot' + (i === (HERO.idx % count) ? ' active' : '') + '"></span>';
+        }
+        dotsEl.innerHTML = h;
+    }
     function updateHero(card) {
         if (!HERO.el || !card || !card.id) return;
         if (HERO.card && HERO.card.id === card.id) return;
         HERO.card = card;
+        var found = HERO.list.indexOf(card);
+        if (found > -1) HERO.idx = found;
+        renderHeroDots();
+
         var t = T(), tv = !!(card.name || card.first_air_date);
         var title = card.title || card.name || card.original_title || card.original_name || '';
         var year = (card.release_date || card.first_air_date || '').slice(0, 4);
@@ -455,6 +471,15 @@
             pre.src = bUrl;
         }
     }
+    function collectHeroCards($sb) {
+        var res = [];
+        $sb.find('.card').each(function () {
+            if (res.length >= 6) return false;
+            var c = this.__muCard && this.__muCard.data;
+            if (c && c.id && (c.backdrop_path || c.poster_path) && (c.title || c.name)) res.push(c);
+        });
+        return res;
+    }
     function mountHero(act) {
         if (!on('mu_enabled') || !on('mu_hero_home') || !TV) return;
         var $r = act.render();
@@ -462,7 +487,7 @@
         var $sb = $r.find('.scroll__body');
         if (!$sb.length) return;
         destroyHero();
-        var t = T();
+
         var bg = el('div', 'mu-hero__bg');
         bg.innerHTML = '<img class="mu-hero__img" alt=""><div class="mu-hero__scrim"></div>';
         document.body.insertBefore(bg, document.body.firstChild);
@@ -475,30 +500,37 @@
             '<div class="mu-hero__title"></div>' +
             '<div class="mu-hero__meta"></div>' +
             '<div class="mu-hero__descr"></div>' +
-            '<div class="mu-hero__actions">' +
-            '<div class="mu-hero__btn selector"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>' + esc(t.watch_now) + '</span></div>' +
-            '</div></div>';
+            '</div>' +
+            '<div class="mu-hero__dots"></div>';
         $sb.prepend(hero);
         $r.addClass('mu-hero-active');
 
         HERO.el = hero; HERO.bg = bg; HERO.img = bg.querySelector('.mu-hero__img'); HERO.act = act;
 
-        $(hero).find('.mu-hero__btn').on('hover:enter click', function () {
-            if (!HERO.card) return;
-            Lampa.Activity.push({
-                url: '',
-                component: 'full',
-                id: HERO.card.id,
-                method: (HERO.card.name || HERO.card.first_air_date) ? 'tv' : 'movie',
-                card: HERO.card,
-                source: HERO.card.source || 'tmdb'
-            });
+        function populate() {
+            if (!HERO.el || !alive(act)) return;
+            var items = collectHeroCards($sb);
+            if (!items.length) return;
+            HERO.list = items;
+            if (!HERO.card) updateHero(items[0]);
+            else renderHeroDots();
+        }
+        populate();
+        var retry = setTimeout(populate, 600);
+
+        if (!lite()) {
+            var ms = parseInt(str('mu_slide_time'), 10) || 8000;
+            HERO.timer = setInterval(function () {
+                if (!HERO.el || !alive(act) || HERO.list.length < 2) return;
+                HERO.idx = (HERO.idx + 1) % Math.min(HERO.list.length, 6);
+                updateHero(HERO.list[HERO.idx]);
+            }, ms);
+        }
+
+        onDestroy(act, function () {
+            clearTimeout(retry);
+            if (HERO.act === act) destroyHero();
         });
-
-        var firstCardEl = $sb.find('.card')[0];
-        if (firstCardEl && firstCardEl.__muCard && firstCardEl.__muCard.data) updateHero(firstCardEl.__muCard.data);
-
-        onDestroy(act, function () { if (HERO.act === act) destroyHero(); });
     }
 
     // ---------- метки на постере ----------
@@ -1382,8 +1414,15 @@
         try { addCardTemplate(); hookCards(); } catch (e3) { log('cards', e3); }
         Lampa.Listener.follow('full', onFull);
         Lampa.Listener.follow('activity', function (e) {
-            if (e.type === 'complite' && e.object && (e.object.component === 'main' || e.object.component === 'category' || e.object.component === 'home')) {
-                setTimeout(function () { mountHero(e.object.activity); }, 120);
+            if (e.type === 'complite' && e.object && e.object.activity) {
+                var comp = e.object.component || '';
+                if (!comp || comp === 'main' || comp === 'category' || comp === 'home') {
+                    setTimeout(function () {
+                        if (e.object.activity && e.object.activity.render && e.object.activity.render().find('.card').length) {
+                            mountHero(e.object.activity);
+                        }
+                    }, 150);
+                }
             }
         });
         try { sgInit(); } catch (e4) { log('suggest', e4); }
