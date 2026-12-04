@@ -1,10 +1,7 @@
 /*!
- * Minimal UI — Apple TV Edition (nimiksik.js) v2
- * Исправлено под Lampa через MSX и Samsung UE43TU7092UXXH (2020, Tizen 5.5):
- * - Не ломает боковое меню/гамбургер Lampa в MSX: оставляет чистую работу меню Lampa + безопасные белые таблетки фокуса tvOS
- * - Жёсткий профиль производительности под Samsung TU7000/TU7090 (2020, < Tizen 6.5): отключены тяжёлые эффекты/анимации по умолчанию, чистый и быстрый рендер
- * - Настройки видимости элементов карточки фильма: скрытие блока актёров/создателей, строки «В ролях», серий, рекомендаций, похожих, коллекции, режиссёра/деталей и кнопок
- * - Hero-экран на главной и карточки в духе Apple TV + Cardify
+ * Minimal UI — Apple TV Edition (nimiksik.js)
+ * Универсальный публичный плагин для Lampa (включая работу через MSX и Smart TV)
+ * Было сделано Gemini
  */
 (function () {
     'use strict';
@@ -29,7 +26,7 @@
     function get(k) { var v = Lampa.Storage.get(k, DEF[k]); return (v === undefined || v === null || v === '') ? DEF[k] : v; }
     function str(k) { return String(get(k)); }
     function on(k) { var v = get(k); return v === true || v === 'true'; }
-    function log(m, e) { try { console.log('NimiksikATV', m, e || ''); } catch (x) {} }
+    function log(m, e) { try { console.log('MinimalUI', m, e || ''); } catch (x) {} }
 
     function Cache(key, size, ttl) {
         var d = {}, o = [];
@@ -45,25 +42,25 @@
     }
     var qCache, pCache, lCache;
 
-    // ---------- профиль производительности (Samsung UE43TU7092UXXH / Tizen < 6.5 / MSX) ----------
+    // ---------- автоопределение бережного режима для слабых ТВ/контейнеров ----------
     function detectLite() {
         var ua = navigator.userAgent || '';
-        if (/TU70|TU80|TU71|Tizen[ \/]?[1-5](?:\.\d+)?/i.test(ua)) return true;
+        if (/Tizen[ \/]?[1-5](?:\.\d+)?/i.test(ua)) return true;
         var m = /Tizen[ \/]?(\d+)(?:\.(\d+))?/i.exec(ua);
         if (m) return parseFloat(m[1] + '.' + (m[2] || '0')) < 6.5;
         m = /Chrome\/(\d+)/.exec(ua);
         if (m) return parseInt(m[1], 10) < 85;
-        return /Web0S|webOS|SMART-TV|NetCast|MSX/i.test(ua);
+        return /Web0S|webOS|SMART-TV|NetCast/i.test(ua);
     }
     function lite() { var p = str('mu_perf'); return p === 'lite' || (p !== 'full' && LITE); }
     function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
     function motion() {
         var m = str('mu_motion');
-        if (m !== 'full' && m !== 'lite' && m !== 'off') m = lite() ? 'off' : 'lite';
+        if (m !== 'full' && m !== 'lite' && m !== 'off') m = lite() ? 'lite' : 'full';
         return (m !== 'off' && reducedMotion()) ? 'off' : m;
     }
 
-    // ---------- тексты ----------
+    // ---------- локализация ----------
     var I18N = {
         ru: { movie: 'Фильм', tv: 'Сериал', more: 'Подробнее', ends: 'Закончится в', seas: 'сез.', ep: 'эп.', st_ret: 'Выходит', st_end: 'Завершён', st_canc: 'Закрыт', st_prod: 'В производстве', st_plan: 'Анонсирован', soon: 'Скоро', next: 'Следующая серия', today: 'сегодня', tomorrow: 'завтра', inn: 'через %n дн.', orig: 'Оригинальное название', date: 'Дата выхода', runtime: 'Длительность', status: 'Статус', seasons: 'Сезоны', last: 'Последняя серия', dir: 'Режиссёр', cre: 'Создатели', cast: 'В ролях', ctr: 'Страны', lng: 'Языки', stu: 'Студии', net: 'Канал', bud: 'Бюджет', rev: 'Сборы', age: 'Возраст', col: 'Франшиза', rate: 'Оценка TMDB', votes: 'голосов', gen: 'Жанры', watch_now: 'Смотреть' },
         uk: { movie: 'Фільм', tv: 'Серіал', more: 'Докладніше', ends: 'Закінчиться о', seas: 'сез.', ep: 'еп.', st_ret: 'Виходить', st_end: 'Завершено', st_canc: 'Закрито', st_prod: 'У виробництві', st_plan: 'Анонсовано', soon: 'Скоро', next: 'Наступна серія', today: 'сьогодні', tomorrow: 'завтра', inn: 'через %n дн.', orig: 'Оригінальна назва', date: 'Дата виходу', runtime: 'Тривалість', status: 'Статус', seasons: 'Сезони', last: 'Остання серія', dir: 'Режисер', cre: 'Автори', cast: 'У ролях', ctr: 'Країни', lng: 'Мови', stu: 'Студії', net: 'Канал', bud: 'Бюджет', rev: 'Збори', age: 'Вік', col: 'Франшиза', rate: 'Оцінка TMDB', votes: 'голосів', gen: 'Жанри', watch_now: 'Дивитися' },
@@ -72,11 +69,11 @@
     I18N.be = I18N.ru;
     function T() { return I18N[Lampa.Storage.get('language', 'ru')] || I18N.en; }
 
-    // ---------- значения по умолчанию (Apple TV Edition для Samsung TU7092 / MSX) ----------
+    // ---------- настройки по умолчанию ----------
     var BASE = {
-        mu_perf: 'auto', mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_backdrop: 'hero', mu_light: false, mu_motion: 'auto', mu_imgq: 'low',
+        mu_perf: 'auto', mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_backdrop: 'hero', mu_light: false, mu_motion: 'auto', mu_imgq: 'def',
         mu_meta: true, mu_text: 'focus', mu_m_rating: true, mu_m_quality: true, mu_m_year: true, mu_m_genres: false, mu_m_episode: false, mu_m_color: true,
-        mu_frame: 'tvos', mu_scale: 'none', mu_hero_home: true,
+        mu_frame: 'tvos', mu_scale: 's', mu_hero_home: true,
         mu_menu: 'tvos', mu_logo: false, mu_clock: true, mu_head_dim: true,
         mu_full: 'apple', mu_btn: 'always', mu_rate: true, mu_tagline: false,
         mu_ap_facts: true, mu_ap_series: true, mu_ap_tag: true, mu_ap_rate: true, mu_ap_overlay: true, mu_ap_logo: '100', mu_ap_text: '100',
@@ -89,10 +86,13 @@
         mu_suggest: true, mu_suggest_min: '3'
     };
     function preset(name) {
-        if (name === 'tvos') return merge(DEF, { mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_menu: 'tvos', mu_frame: 'tvos', mu_hero_home: true });
+        if (name === 'tvos') return merge(DEF, { mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_menu: 'tvos', mu_frame: 'tvos', mu_scale: 's', mu_hero_home: true });
         if (name === 'oled') return merge(DEF, { mu_bg: 'black', mu_accent: 'white', mu_radius: 'tvos', mu_backdrop: 'off', mu_frame: 'tvos' });
+        if (name === 'lite_tv') return merge(DEF, {
+            mu_perf: 'lite', mu_motion: 'off', mu_scale: 'none', mu_imgq: 'low', mu_poster: false, mu_bgmode: 'off', mu_slide_q: 'w780'
+        });
         if (name === 'classic') return merge(BASE, {
-            mu_bg: 'def', mu_accent: 'def', mu_radius: 'def', mu_backdrop: 'def', mu_light: false, mu_motion: 'off', mu_imgq: 'def',
+            mu_bg: 'def', mu_accent: 'def', mu_radius: 'def', mu_backdrop: 'def', mu_light: false, mu_motion: 'full', mu_imgq: 'def',
             mu_meta: false, mu_text: 'always', mu_frame: 'def', mu_scale: 'none', mu_menu: 'def', mu_logo: true, mu_clock: true, mu_head_dim: false,
             mu_btn: 'always', mu_rate: true, mu_tagline: true, mu_poster: false, mu_bgmode: 'off', mu_hero_home: false,
             mu_ap_cast_line: true, mu_ap_details: true
@@ -118,7 +118,7 @@
     var RVL = ['.mu-ap__logo', '.mu-ap__meta', '.mu-ap__ratings', '.mu-ap__tag', '.mu-ap__dw', '.mu-ap__info', '.mu-ap__status'];
     var P = 'body:not(.true--mobile) ';
 
-    // ---------- tvOS / Apple TV Главный экран (Hero Banner) ----------
+    // ---------- Hero-баннер на главном экране ----------
     var HERO_CSS = [
         '.mu-hero{position:relative;width:100%;height:62vh;min-height:22em;max-height:38em;margin-bottom:1.1em;overflow:hidden;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 3em 2em}',
         '.mu-hero__bg{position:fixed;top:0;left:0;right:0;height:82vh;z-index:0;pointer-events:none;overflow:hidden}',
@@ -141,7 +141,7 @@
         '.mu-hero-active .items-line__title{font-size:1.28em!important;font-weight:700!important;letter-spacing:-.01em!important;color:#fff!important}'
     ].join('');
 
-    // ---------- Безопасный стиль бокового меню tvOS (не ломает позиционирование Lampa в MSX) ----------
+    // ---------- Безопасный стиль бокового меню (совместим с контейнерами и MSX) ----------
     var MENU_TVOS_CSS = [
         '.menu__split{display:none!important}',
         '.menu__list{padding:.35em 0!important}',
@@ -152,7 +152,7 @@
         '.menu__item.focus svg,.menu__item.hover svg,.menu__item.focus svg path,.menu__item.hover svg path{fill:#0b0c0e!important;stroke:#0b0c0e!important}'
     ].join('');
 
-    // ---------- Карточки Cardify + Apple TV ----------
+    // ---------- Карточки ----------
     var META_CSS = [
         '.card--mu .card__view{background:#181a1f;border-radius:var(--mu-r);overflow:hidden}',
         '.card--mu .card__view.mu-loaded{background:transparent}',
@@ -180,7 +180,7 @@
         '.items-line__title{font-size:1.25em!important;font-weight:700!important;letter-spacing:-.01em!important}'
     ].join('');
 
-    // ---------- Карточка фильма Apple TV (tvOS Full Screen) ----------
+    // ---------- Карточка фильма ----------
     var APPLE_CSS = [
         '.mu-apple .full-start-new__body{height:var(--mu-ap-h,82vh)}',
         '.mu-apple .full-start-new__right{display:flex;align-items:var(--mu-ap-al,flex-end)}',
@@ -390,7 +390,7 @@
     }
     var schedule = debounce(apply, 40);
 
-    // ---------- Hero-секция на главном экране (tvOS Home) ----------
+    // ---------- Hero-секция на главном экране ----------
     var HERO = { el: null, bg: null, img: null, card: null, act: null };
     function destroyHero() {
         if (HERO.el && HERO.el.parentNode) HERO.el.parentNode.removeChild(HERO.el);
@@ -501,7 +501,7 @@
         onDestroy(act, function () { if (HERO.act === act) destroyHero(); });
     }
 
-    // ---------- метки на постере (Cardify style) ----------
+    // ---------- метки на постере ----------
     var G = { 28: 'ac', 12: 'ad', 16: 'mv', 35: 'cm', 80: 'cr', 99: 'dc', 18: 'dr', 10751: 'fm', 14: 'fe', 36: 'hi', 27: 'ho', 10402: 'mu', 9648: 'de', 10749: 'md', 878: 'fa', 10770: 'tv', 53: 'tr', 10752: 'mi', 37: 've', 10759: 'aa', 10762: 'ch', 10763: 'nw', 10764: 'rs', 10765: 'hf', 10766: 'op', 10767: 'tc', 10768: 'mp' };
     function genresOf(d) {
         var r = []; (d.genre_ids || []).forEach(function (id) { if (G[id]) r.push(Lampa.Utils.capitalizeFirstLetter(Lampa.Lang.translate('#{filter_genre_' + G[id] + '}'))); });
@@ -738,7 +738,7 @@
         return Lampa.TMDB.image('/t/p/' + sz + d.logos[0].file_path);
     }
 
-    // ---------- карточка фильма (Apple TV) ----------
+    // ---------- карточка фильма ----------
     function ico(p) { return '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; }
     function btn(cls, svg, label) { return '<div class="full-start__button selector ' + cls + '">' + svg + '<span>' + label + '</span></div>'; }
     function addFullTemplates() {
@@ -1265,8 +1265,8 @@
         var PCT = { 70: '70%', 85: '85%', 100: 'Обычный', 120: '120%', 150: '150%' };
 
         trig('mu_enabled', 'Apple TV интерфейс', 'Выключи, чтобы вернуть стандартный вид (карточка фильма и метки — после перезапуска)');
-        sel('mu_perf', 'Режим работы', { auto: 'Авто (Samsung TU7092)', lite: 'Лёгкий (до 2022 / MSX)', full: 'Полный' }, 'Для Samsung UE43TU7092UXXH (2020) по умолчанию включён бережный режим');
-        sel('mu_preset', 'Готовый стиль', { none: 'Выбрать…', tvos: 'Apple TV (tvOS)', oled: 'OLED чёрный', classic: 'Как в Lampa' }, 'Применяет набор настроек целиком');
+        sel('mu_perf', 'Профиль производительности', { auto: 'Авто', lite: 'Бережный (слабые ТВ / MSX)', full: 'Полный' }, 'Автоматически подстраивает нагрузку под устройство');
+        sel('mu_preset', 'Готовый стиль', { none: 'Выбрать…', tvos: 'Apple TV (tvOS)', oled: 'OLED чёрный', lite_tv: 'Бережный для ТВ', classic: 'Как в Lampa' }, 'Применяет набор настроек целиком');
         button('mu_reset', 'Сбросить настройки', 'Вернуть значения по умолчанию', resetAll);
 
         title('Общий вид и Главная');
@@ -1276,10 +1276,10 @@
         sel('mu_radius', 'Скругление', { tvos: 'Apple TV (tvOS)', soft: 'Лёгкое', round: 'Сильное', sharp: 'Без скругления', def: 'Как в Lampa' });
         sel('mu_backdrop', 'Фоновая картинка', { hero: 'Как в Apple TV', dim: 'Приглушить', off: 'Убрать', def: 'Как в Lampa' });
         trig('mu_light', 'Тонкие заголовки');
-        sel('mu_motion', 'Анимации', { auto: 'Авто', full: 'Полные', lite: 'Лёгкие', off: 'Выключены' }, 'На ТВ до 2022 года лучше держать Лёгкие или Выключены');
-        sel('mu_imgq', 'Качество картинок TMDB', { def: 'Как в Lampa', low: 'Низкое (быстро для ТВ)', medium: 'Среднее', high: 'Высокое (тяжело для ТВ)' });
+        sel('mu_motion', 'Анимации', { auto: 'Авто', full: 'Полные', lite: 'Лёгкие', off: 'Выключены' }, 'На слабых ТВ лучше использовать Лёгкие или Выключены');
+        sel('mu_imgq', 'Качество картинок TMDB', { def: 'Как в Lampa', low: 'Низкое (быстрее)', medium: 'Среднее', high: 'Высокое' });
 
-        title('Карточки (Cardify)');
+        title('Карточки');
         trig('mu_meta', 'Информация на постере', 'Название, рейтинг, качество и год прямо на постере (после перезапуска)');
         sel('mu_text', 'Название на постере', { focus: 'При фокусе (как в Apple TV)', always: 'Всегда' });
         trig('mu_m_rating', 'Рейтинг');
@@ -1288,9 +1288,9 @@
         trig('mu_m_genres', 'Жанры');
         trig('mu_m_episode', 'Номер последней серии', 'Дополнительный запрос на каждую карточку сериала');
         trig('mu_m_color', 'Цветные оценки');
-        trig('mu_poster', 'Постер без текста', 'Подменяет постер на версию без надписей. На ТВ до 2022 лучше выключить');
+        trig('mu_poster', 'Постер без текста', 'Подменяет постер на версию без надписей');
         sel('mu_frame', 'Рамка выбранной', { tvos: 'Apple TV (ореол)', thin: 'Тонкая', def: 'Обычная', none: 'Нет' });
-        sel('mu_scale', 'Увеличение выбранной', { none: 'Нет (плавно для ТВ)', s: 'Как в tvOS', m: 'Заметное' }, 'На ТВ до 2022 года «Нет» работает быстрее и без рывков');
+        sel('mu_scale', 'Увеличение выбранной', { s: 'Как в tvOS', m: 'Заметное', none: 'Нет' });
 
         title('Карточка фильма: что показывать');
         sel('mu_full', 'Вид страницы', { apple: 'Apple TV (только ТВ)', def: 'Как в Lampa' }, 'После перезапуска');
@@ -1330,7 +1330,7 @@
         sel('mu_ov_fs', 'Размер шрифта', { '90': 'Мельче', '100': 'Обычный', '115': 'Крупнее' });
 
         title('Фон страницы фильма');
-        sel('mu_bgmode', 'Режим фона', { off: 'Статичный (рекомендуется для ТВ)', slides: 'Слайдшоу', trailer: 'Трейлер без звука' });
+        sel('mu_bgmode', 'Режим фона', { off: 'Статичный', slides: 'Слайдшоу', trailer: 'Трейлер без звука' });
         sel('mu_slide_time', 'Интервал слайдов', { '5000': '5 с', '8000': '8 с', '10000': '10 с', '15000': '15 с' });
         sel('mu_slide_q', 'Качество фона', { w780: 'Стандартное (780p)', w1280: 'Высокое (1280p)', original: 'Оригинал' });
 
@@ -1352,24 +1352,6 @@
     }
 
     // ---------- запуск ----------
-    function migrate() {
-        var prev = Lampa.Storage.get('muv', '');
-        if (prev === '7.2-atv') return;
-        Lampa.Storage.set('muv', '7.2-atv');
-        Lampa.Storage.set('mu_bg', 'tvos');
-        Lampa.Storage.set('mu_accent', 'white');
-        Lampa.Storage.set('mu_radius', 'tvos');
-        Lampa.Storage.set('mu_menu', 'tvos');
-        Lampa.Storage.set('mu_frame', 'tvos');
-        Lampa.Storage.set('mu_text', 'focus');
-        Lampa.Storage.set('mu_btn', 'always');
-        Lampa.Storage.set('mu_perf', 'auto');
-        Lampa.Storage.set('mu_bgmode', 'off');
-        Lampa.Storage.set('mu_poster', false);
-        Lampa.Storage.set('mu_scale', 'none');
-        Lampa.Storage.set('mu_motion', 'off');
-        Lampa.Storage.set('mu_imgq', 'low');
-    }
     function start() {
         TV = !!(Lampa.Platform && Lampa.Platform.screen && Lampa.Platform.screen('tv'));
         LITE = detectLite();
@@ -1378,12 +1360,12 @@
             mu_preset: 'none',
             mu_full: TV ? 'apple' : 'def',
             mu_bgmode: 'off',
-            mu_imgq: 'low',
+            mu_imgq: LITE ? 'low' : 'def',
             mu_poster: false,
-            mu_scale: 'none',
+            mu_scale: LITE ? 'none' : 's',
+            mu_motion: LITE ? 'off' : 'auto',
             mu_hero_home: TV
         });
-        try { migrate(); } catch (em) { log('migrate', em); }
         appleOn = on('mu_enabled') && TV && str('mu_full') === 'apple';
         qCache = new Cache('muc_quality', 400, 864e5);
         pCache = new Cache('muc_poster', 600, 432e5);
