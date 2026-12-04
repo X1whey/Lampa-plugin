@@ -1,6 +1,6 @@
 /*!
  * Minimal UI — Apple TV Edition (nimiksik.js) — reworked
- * Универсальный публичный плагин для Lampa (MSX / Smart TV / Web)
+ * Универсальный плагин для Lampa (MSX / Smart TV / Web)
  */
 (function () {
     'use strict';
@@ -57,6 +57,12 @@
         var m = str('mu_motion');
         if (m !== 'full' && m !== 'lite' && m !== 'off') m = lite() ? 'lite' : 'full';
         return (m !== 'off' && reducedMotion()) ? 'off' : m;
+    }
+    function glassOn() {
+        var g = str('mu_glass');
+        if (g === 'off') return false;
+        if (g === 'on') return !lite();
+        return !lite() && !reducedMotion(); // auto
     }
 
     // ---------- локализация ----------
@@ -147,7 +153,6 @@
         '.items-line__title{font-size:1.25em!important;font-weight:700!important;letter-spacing:-.01em!important}'
     ].join('');
 
-    // «жидкое стекло» — только для сильных устройств, отключается на lite
     var GLASS_CSS = [
         '.mu-glass .head,.mu-glass .menu,.mu-glass .settings__content,.mu-glass .selectbox__content,.mu-glass .modal__content{',
         '-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);',
@@ -270,10 +275,4 @@
         var mo = motion(), fx = mo === 'full', tr = mo !== 'off';
         var meta = on('mu_meta'), textMode = str('mu_text'), menuMode = str('mu_menu');
 
-        css.push(':root{--mu-logo:' + ((parseInt(str('mu_ap_logo'), 10) || 100) / 100) + ';--mu-text:' + ((parseInt(str('mu_ap_text'), 10) || 100) / 100) +
-            ';--mu-r:' + rad[0] + ';--mu-ap-h:' + (parseInt(str('mu_ap_h'), 10) || 82) + 'vh;--mu-ap-al:' + (str('mu_ap_align') === 'center' ? 'center' : 'flex-end') +
-            ';--mu-w:' + (parseInt(str('mu_ap_w'), 10) || 38) + 'vw;--mu-lines:' + (parseInt(str('mu_ap_lines'), 10) || 3) +
-            ';--mu-ov-w:' + (parseInt(str('mu_ov_w'), 10) || 66) + 'vw;--mu-ov-fs:' + (parseInt(str('mu_ov_fs'), 10) || 100) + '%}');
-
-        var bg = BG[str('mu_bg')];
-        if (bg) css.push('html,body{background:' + bg
+       
