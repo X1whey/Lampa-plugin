@@ -73,7 +73,7 @@
     var BASE = {
         mu_perf: 'auto', mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_backdrop: 'hero', mu_light: false, mu_motion: 'auto', mu_imgq: 'def',
         mu_meta: true, mu_text: 'focus', mu_m_rating: true, mu_m_quality: true, mu_m_year: true, mu_m_genres: false, mu_m_episode: false, mu_m_color: true,
-        mu_frame: 'tvos', mu_scale: 's', mu_hero_home: true,
+        mu_frame: 'tvos', mu_scale: 's',
         mu_menu: 'tvos', mu_logo: false, mu_clock: true, mu_head_dim: true,
         mu_full: 'apple', mu_btn: 'always', mu_rate: true, mu_tagline: false,
         mu_ap_facts: true, mu_ap_series: true, mu_ap_tag: true, mu_ap_rate: true, mu_ap_overlay: true, mu_ap_logo: '100', mu_ap_text: '100',
@@ -86,7 +86,7 @@
         mu_suggest: true, mu_suggest_min: '3'
     };
     function preset(name) {
-        if (name === 'tvos') return merge(DEF, { mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_menu: 'tvos', mu_frame: 'tvos', mu_scale: 's', mu_hero_home: true });
+        if (name === 'tvos') return merge(DEF, { mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_menu: 'tvos', mu_frame: 'tvos', mu_scale: 's', });
         if (name === 'oled') return merge(DEF, { mu_bg: 'black', mu_accent: 'white', mu_radius: 'tvos', mu_backdrop: 'off', mu_frame: 'tvos' });
         if (name === 'lite_tv') return merge(DEF, {
             mu_perf: 'lite', mu_motion: 'off', mu_scale: 'none', mu_imgq: 'low', mu_poster: false, mu_bgmode: 'off', mu_slide_q: 'w780'
@@ -94,8 +94,7 @@
         if (name === 'classic') return merge(BASE, {
             mu_bg: 'def', mu_accent: 'def', mu_radius: 'def', mu_backdrop: 'def', mu_light: false, mu_motion: 'full', mu_imgq: 'def',
             mu_meta: false, mu_text: 'always', mu_frame: 'def', mu_scale: 'none', mu_menu: 'def', mu_logo: true, mu_clock: true, mu_head_dim: false,
-            mu_btn: 'always', mu_rate: true, mu_tagline: true, mu_poster: false, mu_bgmode: 'off', mu_hero_home: false,
-            mu_ap_cast_line: true, mu_ap_details: true
+            mu_btn: 'always', mu_rate: true, mu_tagline: true, mu_poster: false, mu_bgmode: 'off', mu_ap_cast_line: true, mu_ap_details: true
         });
         return null;
     }
@@ -117,29 +116,6 @@
     var CONTROLS = ['.settings-folder', '.settings-param', '.selectbox-item', '.simple-button', '.full-start__button', '.modal__button', '.torrent-item', '.online-prestige'];
     var RVL = ['.mu-ap__logo', '.mu-ap__meta', '.mu-ap__ratings', '.mu-ap__tag', '.mu-ap__dw', '.mu-ap__info', '.mu-ap__status'];
     var P = 'body:not(.true--mobile) ';
-
-    // ---------- Hero-баннер на главном экране (в стиле Apple TV без кнопок) ----------
-    var HERO_CSS = [
-        '.mu-hero{position:relative;width:100%;height:56vh;min-height:19em;max-height:33em;margin-bottom:1em;overflow:hidden;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:space-between;padding:0 3em 1.7em}',
-        '.mu-hero__bg{position:fixed;top:0;left:0;right:0;height:78vh;z-index:0;pointer-events:none;overflow:hidden}',
-        '.mu-hero__img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0}',
-        '.mu-hero__img.show{opacity:1}',
-        '.mu-hero__scrim{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,rgba(11,12,14,.92) 0%,rgba(11,12,14,.58) 36%,rgba(11,12,14,.12) 64%,rgba(11,12,14,0) 88%),linear-gradient(0deg,#0b0c0e 0%,rgba(11,12,14,.82) 18%,rgba(11,12,14,0) 50%)}',
-        '.mu-hero__body{position:relative;z-index:2;max-width:44vw;display:flex;flex-direction:column;align-items:flex-start}',
-        '.mu-hero__badge{display:inline-flex;align-items:center;padding:.22em .65em;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.92);font-size:.76em;font-weight:700;letter-spacing:.02em;margin-bottom:.5em}',
-        '.mu-hero__logo{margin-bottom:.45em;min-height:1.8em;display:flex;align-items:flex-end}',
-        '.mu-hero__logo img{display:block;max-width:24vw;max-height:92px;width:auto;height:auto;object-fit:contain;object-position:left bottom}',
-        '.mu-hero__title{font-size:2.15em;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:#fff;margin-bottom:.3em}',
-        '.mu-hero__meta{display:flex;align-items:center;flex-wrap:wrap;font-size:.92em;font-weight:600;color:rgba(255,255,255,.86);margin-bottom:.42em}',
-        '.mu-hero__meta span{margin-right:.65em}',
-        '.mu-hero__descr{font-size:.9em;line-height:1.38;color:rgba(255,255,255,.76);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:36vw}',
-        '.mu-hero__dots{position:relative;z-index:2;display:flex;align-items:center;padding-bottom:.2em}',
-        '.mu-hero__dot{width:.42em;height:.42em;border-radius:50%;background:rgba(255,255,255,.32);margin-left:.45em}',
-        '.mu-hero__dot.active{width:1.15em;border-radius:999px;background:#fff}',
-        '.mu-hero-active .items-line:first-of-type{position:relative;z-index:2}',
-        '.mu-hero-active .items-line__title{font-size:1.28em!important;font-weight:700!important;letter-spacing:-.01em!important;color:#fff!important}'
-    ].join('');
-
     // ---------- Безопасный стиль бокового меню (совместим с контейнерами и MSX) ----------
     var MENU_TVOS_CSS = [
         '.menu__split{display:none!important}',
@@ -351,9 +327,6 @@
         if (on('mu_head_dim')) {
             css.push('.head__action{opacity:.72;border-radius:999px!important}' + foc(['.head__action'], '') + '{opacity:1}');
         }
-
-        if (on('mu_hero_home')) css.push(HERO_CSS);
-
         if (appleOn) {
             css.push(APPLE_CSS);
             css.push(overlayCss(DIM[str('mu_ap_dim')] || DIM.normal));
@@ -388,151 +361,6 @@
         s.textContent = css;
     }
     var schedule = debounce(apply, 40);
-
-    // ---------- Hero-секция на главном экране (в стиле Apple TV, без кнопок) ----------
-    var HERO = { el: null, bg: null, img: null, card: null, act: null, list: [], idx: 0, timer: null };
-    function destroyHero() {
-        if (HERO.timer) { clearInterval(HERO.timer); HERO.timer = null; }
-        if (HERO.el && HERO.el.parentNode) HERO.el.parentNode.removeChild(HERO.el);
-        if (HERO.bg && HERO.bg.parentNode) HERO.bg.parentNode.removeChild(HERO.bg);
-        HERO.el = null; HERO.bg = null; HERO.img = null; HERO.card = null; HERO.act = null; HERO.list = []; HERO.idx = 0;
-    }
-    function getCachedLogo(type, id, cb) {
-        if (lite()) return cb(null);
-        var key = 'l_' + type + '_' + id, c = lCache.get(key);
-        if (c !== null) return cb(c || null);
-        $.get(logoApi(type, id), function (d) {
-            var u = logoUrl(d) || '';
-            lCache.set(key, u);
-            cb(u || null);
-        }).fail(function () { cb(null); });
-    }
-    function renderHeroDots() {
-        if (!HERO.el) return;
-        var dotsEl = HERO.el.querySelector('.mu-hero__dots');
-        if (!dotsEl) return;
-        var count = Math.min(HERO.list.length, 6);
-        if (count < 2) { dotsEl.innerHTML = ''; return; }
-        var h = '';
-        for (var i = 0; i < count; i++) {
-            h += '<span class="mu-hero__dot' + (i === (HERO.idx % count) ? ' active' : '') + '"></span>';
-        }
-        dotsEl.innerHTML = h;
-    }
-    function updateHero(card) {
-        if (!HERO.el || !card || !card.id) return;
-        if (HERO.card && HERO.card.id === card.id) return;
-        HERO.card = card;
-        var found = HERO.list.indexOf(card);
-        if (found > -1) HERO.idx = found;
-        renderHeroDots();
-
-        var t = T(), tv = !!(card.name || card.first_air_date);
-        var title = card.title || card.name || card.original_title || card.original_name || '';
-        var year = (card.release_date || card.first_air_date || '').slice(0, 4);
-        var gs = genresOf(card);
-        var meta = [tv ? t.tv : t.movie].concat(gs);
-        if (year) meta.push(year);
-        var va = parseFloat(card.vote_average || 0);
-        if (va > 0) meta.push('★ ' + va.toFixed(1));
-
-        HERO.el.querySelector('.mu-hero__badge').textContent = tv ? 'Apple TV · ' + t.tv : 'Apple TV · ' + t.movie;
-        HERO.el.querySelector('.mu-hero__meta').innerHTML = meta.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
-        HERO.el.querySelector('.mu-hero__descr').textContent = card.overview || '';
-
-        var $logo = HERO.el.querySelector('.mu-hero__logo'), $title = HERO.el.querySelector('.mu-hero__title');
-        $logo.innerHTML = ''; $logo.style.display = 'none';
-        $title.textContent = title; $title.style.display = '';
-
-        var curId = card.id;
-        getCachedLogo(tv ? 'tv' : 'movie', card.id, function (url) {
-            if (!HERO.card || HERO.card.id !== curId || !url) return;
-            var im = new Image();
-            im.onload = function () {
-                if (!HERO.card || HERO.card.id !== curId) return;
-                $logo.innerHTML = '<img src="' + url + '" alt="">';
-                $logo.style.display = '';
-                $title.style.display = 'none';
-            };
-            im.src = url;
-        });
-
-        var bp = card.backdrop_path || card.poster_path;
-        if (bp && HERO.img) {
-            var q = lite() ? 'w780' : str('mu_slide_q');
-            var bUrl = Lampa.TMDB.image('t/p/' + q + bp);
-            var pre = new Image();
-            pre.onload = function () {
-                if (!HERO.card || HERO.card.id !== curId || !HERO.img) return;
-                HERO.img.classList.remove('show');
-                HERO.img.src = bUrl;
-                HERO.img.classList.add('show');
-            };
-            pre.src = bUrl;
-        }
-    }
-    function collectHeroCards($sb) {
-        var res = [];
-        $sb.find('.card').each(function () {
-            if (res.length >= 6) return false;
-            var c = this.__muCard && this.__muCard.data;
-            if (c && c.id && (c.backdrop_path || c.poster_path) && (c.title || c.name)) res.push(c);
-        });
-        return res;
-    }
-    function mountHero(act) {
-        if (!on('mu_enabled') || !on('mu_hero_home') || !TV) return;
-        var $r = act.render();
-        if (!$r || !$r.length || $r.find('.mu-hero').length) return;
-        var $sb = $r.find('.scroll__body');
-        if (!$sb.length) return;
-        destroyHero();
-
-        var bg = el('div', 'mu-hero__bg');
-        bg.innerHTML = '<img class="mu-hero__img" alt=""><div class="mu-hero__scrim"></div>';
-        document.body.insertBefore(bg, document.body.firstChild);
-
-        var hero = el('div', 'mu-hero');
-        hero.innerHTML =
-            '<div class="mu-hero__body">' +
-            '<div class="mu-hero__badge">Apple TV</div>' +
-            '<div class="mu-hero__logo" style="display:none"></div>' +
-            '<div class="mu-hero__title"></div>' +
-            '<div class="mu-hero__meta"></div>' +
-            '<div class="mu-hero__descr"></div>' +
-            '</div>' +
-            '<div class="mu-hero__dots"></div>';
-        $sb.prepend(hero);
-        $r.addClass('mu-hero-active');
-
-        HERO.el = hero; HERO.bg = bg; HERO.img = bg.querySelector('.mu-hero__img'); HERO.act = act;
-
-        function populate() {
-            if (!HERO.el || !alive(act)) return;
-            var items = collectHeroCards($sb);
-            if (!items.length) return;
-            HERO.list = items;
-            if (!HERO.card) updateHero(items[0]);
-            else renderHeroDots();
-        }
-        populate();
-        var retry = setTimeout(populate, 600);
-
-        if (!lite()) {
-            var ms = parseInt(str('mu_slide_time'), 10) || 8000;
-            HERO.timer = setInterval(function () {
-                if (!HERO.el || !alive(act) || HERO.list.length < 2) return;
-                HERO.idx = (HERO.idx + 1) % Math.min(HERO.list.length, 6);
-                updateHero(HERO.list[HERO.idx]);
-            }, ms);
-        }
-
-        onDestroy(act, function () {
-            clearTimeout(retry);
-            if (HERO.act === act) destroyHero();
-        });
-    }
-
     // ---------- метки на постере ----------
     var G = { 28: 'ac', 12: 'ad', 16: 'mv', 35: 'cm', 80: 'cr', 99: 'dc', 18: 'dr', 10751: 'fm', 14: 'fe', 36: 'hi', 27: 'ho', 10402: 'mu', 9648: 'de', 10749: 'md', 878: 'fa', 10770: 'tv', 53: 'tr', 10752: 'mi', 37: 've', 10759: 'aa', 10762: 'ch', 10763: 'nw', 10764: 'rs', 10765: 'hf', 10766: 'op', 10767: 'tc', 10768: 'mp' };
     function genresOf(d) {
@@ -717,7 +545,6 @@
             try { if (c.html) c.html.__muCard = c; } catch (ep) {}
             if (c.html && c.data) {
                 $(c.html).on('hover:focus', function () {
-                    if (HERO.el && c.data) updateHero(c.data);
                 });
             }
             if (!use) return;
@@ -735,7 +562,6 @@
                 if (t && !t._muEp) { t._muEp = true; getEpisode(c.data.id, function (e) { t.textContent = e; t.classList.add('mu-ep'); }); }
             }
             if (c.muPoster && !c.posterDone) refreshPoster(c);
-            if (HERO.el && !HERO.card && c.data && c.data.id) updateHero(c.data);
             ov.apply(c, arguments);
         };
     }
@@ -1302,7 +1128,6 @@
         button('mu_reset', 'Сбросить настройки', 'Вернуть значения по умолчанию', resetAll);
 
         title('Общий вид и Главная');
-        trig('mu_hero_home', 'Hero-баннер на главной', 'Крупный постер с логотипом, описанием и кнопкой «Смотреть» сверху главной страницы');
         sel('mu_bg', 'Фон', { tvos: 'Apple TV (тёмный)', graphite: 'Графит', black: 'Чёрный', def: 'Как в Lampa' });
         sel('mu_accent', 'Цвет фокуса', { white: 'Белый (tvOS)', blue: 'Синий', green: 'Зелёный', amber: 'Янтарный', red: 'Красный', violet: 'Фиолетовый' });
         sel('mu_radius', 'Скругление', { tvos: 'Apple TV (tvOS)', soft: 'Лёгкое', round: 'Сильное', sharp: 'Без скругления', def: 'Как в Lampa' });
@@ -1395,8 +1220,7 @@
             mu_imgq: LITE ? 'low' : 'def',
             mu_poster: false,
             mu_scale: LITE ? 'none' : 's',
-            mu_motion: LITE ? 'off' : 'auto',
-            mu_hero_home: TV
+            mu_motion: LITE ? 'off' : 'auto'
         });
         appleOn = on('mu_enabled') && TV && str('mu_full') === 'apple';
         qCache = new Cache('muc_quality', 400, 864e5);
@@ -1413,18 +1237,6 @@
         if (appleOn) { try { addFullTemplates(); } catch (e2) { appleOn = false; log('templates', e2); } }
         try { addCardTemplate(); hookCards(); } catch (e3) { log('cards', e3); }
         Lampa.Listener.follow('full', onFull);
-        Lampa.Listener.follow('activity', function (e) {
-            if (e.type === 'complite' && e.object && e.object.activity) {
-                var comp = e.object.component || '';
-                if (!comp || comp === 'main' || comp === 'category' || comp === 'home') {
-                    setTimeout(function () {
-                        if (e.object.activity && e.object.activity.render && e.object.activity.render().find('.card').length) {
-                            mountHero(e.object.activity);
-                        }
-                    }, 150);
-                }
-            }
-        });
         try { sgInit(); } catch (e4) { log('suggest', e4); }
         try { var mq = window.matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', schedule); } catch (e5) {}
         apply();
