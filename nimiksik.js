@@ -1,13 +1,10 @@
 /*!
- * Minimal UI — Apple TV Edition (nimiksik.js)
- * Цельный интерфейс tvOS / Apple TV для Lampa:
- * - Парящее полупрозрачное боковое меню с белыми таблетками фокуса (как на фото 4-5)
- * - Кинематографичный Hero-экран с логотипом, метаданными, кнопками-таблетками и живым предпросмотром на главной (как на фото 1-2)
- * - Сетка карточек в духе Cardify & Apple TV: чистые постеры с мягким скруглением, крупная белая рамка-ореол при фокусе, 6 колонок в ряд (как на фото 3)
- * - Карточка фильма/сериала в стиле Apple TV с логотипом, рейтингами, описанием «Подробнее», актёрами в кружках и эпизодами 16:9
- * - Подсказки поиска и слайдшоу/трейлер на фоне
- *
- * ES5, без MutationObserver, оптимизировано под Tizen / Smart TV.
+ * Minimal UI — Apple TV Edition (nimiksik.js) v2
+ * Исправлено под Lampa через MSX и Samsung UE43TU7092UXXH (2020, Tizen 5.5):
+ * - Не ломает боковое меню/гамбургер Lampa в MSX: оставляет чистую работу меню Lampa + безопасные белые таблетки фокуса tvOS
+ * - Жёсткий профиль производительности под Samsung TU7000/TU7090 (2020, < Tizen 6.5): отключены тяжёлые эффекты/анимации по умолчанию, чистый и быстрый рендер
+ * - Настройки видимости элементов карточки фильма: скрытие блока актёров/создателей, строки «В ролях», серий, рекомендаций, похожих, коллекции, режиссёра/деталей и кнопок
+ * - Hero-экран на главной и карточки в духе Apple TV + Cardify
  */
 (function () {
     'use strict';
@@ -36,8 +33,8 @@
 
     function Cache(key, size, ttl) {
         var d = {}, o = [];
-        var save = debounce(function () { try { Lampa.Storage.set(key, { v: 5, d: d, o: o }); } catch (e) {} }, 4000);
-        try { var s = Lampa.Storage.get(key, {}); if (s && s.v === 5) { d = s.d || {}; o = s.o || []; } } catch (e) {}
+        var save = debounce(function () { try { Lampa.Storage.set(key, { v: 6, d: d, o: o }); } catch (e) {} }, 4000);
+        try { var s = Lampa.Storage.get(key, {}); if (s && s.v === 6) { d = s.d || {}; o = s.o || []; } } catch (e) {}
         this.get = function (k) {
             var e = d[k]; if (!e) return null;
             if (Date.now() - e.t > ttl) { delete d[k]; var i = o.indexOf(k); if (i > -1) o.splice(i, 1); save(); return null; }
@@ -48,19 +45,21 @@
     }
     var qCache, pCache, lCache;
 
-    // ---------- профиль производительности ----------
+    // ---------- профиль производительности (Samsung UE43TU7092UXXH / Tizen < 6.5 / MSX) ----------
     function detectLite() {
-        var ua = navigator.userAgent || '', m = /Tizen[ \/]?(\d+)(?:\.(\d+))?/i.exec(ua);
+        var ua = navigator.userAgent || '';
+        if (/TU70|TU80|TU71|Tizen[ \/]?[1-5](?:\.\d+)?/i.test(ua)) return true;
+        var m = /Tizen[ \/]?(\d+)(?:\.(\d+))?/i.exec(ua);
         if (m) return parseFloat(m[1] + '.' + (m[2] || '0')) < 6.5;
         m = /Chrome\/(\d+)/.exec(ua);
-        if (m) return parseInt(m[1], 10) < 80;
-        return /Web0S|webOS|SMART-TV|NetCast/i.test(ua);
+        if (m) return parseInt(m[1], 10) < 85;
+        return /Web0S|webOS|SMART-TV|NetCast|MSX/i.test(ua);
     }
     function lite() { var p = str('mu_perf'); return p === 'lite' || (p !== 'full' && LITE); }
     function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
     function motion() {
         var m = str('mu_motion');
-        if (m !== 'full' && m !== 'lite' && m !== 'off') m = lite() ? 'lite' : 'full';
+        if (m !== 'full' && m !== 'lite' && m !== 'off') m = lite() ? 'off' : 'lite';
         return (m !== 'off' && reducedMotion()) ? 'off' : m;
     }
 
@@ -73,16 +72,17 @@
     I18N.be = I18N.ru;
     function T() { return I18N[Lampa.Storage.get('language', 'ru')] || I18N.en; }
 
-    // ---------- значения по умолчанию (Apple TV Edition) ----------
+    // ---------- значения по умолчанию (Apple TV Edition для Samsung TU7092 / MSX) ----------
     var BASE = {
-        mu_perf: 'auto', mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_backdrop: 'hero', mu_light: false, mu_motion: 'auto', mu_imgq: 'def',
+        mu_perf: 'auto', mu_bg: 'tvos', mu_accent: 'white', mu_radius: 'tvos', mu_backdrop: 'hero', mu_light: false, mu_motion: 'auto', mu_imgq: 'low',
         mu_meta: true, mu_text: 'focus', mu_m_rating: true, mu_m_quality: true, mu_m_year: true, mu_m_genres: false, mu_m_episode: false, mu_m_color: true,
-        mu_frame: 'tvos', mu_scale: 's', mu_hero_home: true,
+        mu_frame: 'tvos', mu_scale: 'none', mu_hero_home: true,
         mu_menu: 'tvos', mu_logo: false, mu_clock: true, mu_head_dim: true,
         mu_full: 'apple', mu_btn: 'always', mu_rate: true, mu_tagline: false,
         mu_ap_facts: true, mu_ap_series: true, mu_ap_tag: true, mu_ap_rate: true, mu_ap_overlay: true, mu_ap_logo: '100', mu_ap_text: '100',
         mu_ap_align: 'bottom', mu_ap_h: '82', mu_ap_w: '38', mu_ap_lines: '3', mu_ap_dim: 'normal',
-        mu_ap_type: true, mu_ap_net: true, mu_ap_age: true, mu_ap_descr: true, mu_ap_b_book: true, mu_ap_b_react: true,
+        mu_ap_type: true, mu_ap_net: true, mu_ap_age: true, mu_ap_descr: true, mu_ap_cast_line: true, mu_ap_details: true,
+        mu_ap_b_book: true, mu_ap_b_react: true,
         mu_sec_persons: true, mu_sec_episodes: true, mu_sec_recs: true, mu_sec_similar: true, mu_sec_collection: true,
         mu_ov_w: '66', mu_ov_fs: '100',
         mu_slide_time: '8000', mu_slide_q: 'w1280',
@@ -94,14 +94,15 @@
         if (name === 'classic') return merge(BASE, {
             mu_bg: 'def', mu_accent: 'def', mu_radius: 'def', mu_backdrop: 'def', mu_light: false, mu_motion: 'off', mu_imgq: 'def',
             mu_meta: false, mu_text: 'always', mu_frame: 'def', mu_scale: 'none', mu_menu: 'def', mu_logo: true, mu_clock: true, mu_head_dim: false,
-            mu_btn: 'always', mu_rate: true, mu_tagline: true, mu_poster: false, mu_bgmode: 'off', mu_hero_home: false
+            mu_btn: 'always', mu_rate: true, mu_tagline: true, mu_poster: false, mu_bgmode: 'off', mu_hero_home: false,
+            mu_ap_cast_line: true, mu_ap_details: true
         });
         return null;
     }
 
     var COLORS = { white: '#ffffff', blue: '#0a84ff', green: '#30d158', amber: '#ffd60a', red: '#ff453a', violet: '#bf5af2' };
     var BG = {
-        tvos: ['#0b0c0e', 'rgba(38, 40, 46, 0.94)'],
+        tvos: ['#0b0c0e', '#23252b'],
         graphite: ['#121315', '#1c1d21'],
         black: ['#000000', '#0d0d0f']
     };
@@ -111,7 +112,7 @@
         tvos: ['.85em', '999px', '1.35em', '1.8em'],
         round: ['1.15em', '999px', '1.5em', '2em']
     };
-    var SCALE = { s: '1.055', m: '1.085' };
+    var SCALE = { s: '1.045', m: '1.07' };
     var FOCUSABLE = ['.settings-folder', '.settings-param', '.selectbox-item', '.simple-button', '.full-start__button', '.head__action', '.modal__button'];
     var CONTROLS = ['.settings-folder', '.settings-param', '.selectbox-item', '.simple-button', '.full-start__button', '.modal__button', '.torrent-item', '.online-prestige'];
     var RVL = ['.mu-ap__logo', '.mu-ap__meta', '.mu-ap__ratings', '.mu-ap__tag', '.mu-ap__dw', '.mu-ap__info', '.mu-ap__status'];
@@ -119,52 +120,41 @@
 
     // ---------- tvOS / Apple TV Главный экран (Hero Banner) ----------
     var HERO_CSS = [
-        '.mu-hero{position:relative;width:100%;height:68vh;min-height:24em;max-height:42em;margin-bottom:1.2em;overflow:hidden;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 3.2em 2.4em}',
-        '.mu-hero__bg{position:fixed;top:0;left:0;right:0;height:86vh;z-index:0;pointer-events:none;overflow:hidden}',
-        '.mu-hero__img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0;transition:opacity .55s ease}',
+        '.mu-hero{position:relative;width:100%;height:62vh;min-height:22em;max-height:38em;margin-bottom:1.1em;overflow:hidden;box-sizing:border-box;display:flex;align-items:flex-end;padding:0 3em 2em}',
+        '.mu-hero__bg{position:fixed;top:0;left:0;right:0;height:82vh;z-index:0;pointer-events:none;overflow:hidden}',
+        '.mu-hero__img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;opacity:0}',
         '.mu-hero__img.show{opacity:1}',
         '.mu-hero__scrim{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,rgba(11,12,14,.92) 0%,rgba(11,12,14,.62) 34%,rgba(11,12,14,.14) 62%,rgba(11,12,14,0) 85%),linear-gradient(0deg,#0b0c0e 0%,rgba(11,12,14,.78) 18%,rgba(11,12,14,0) 52%)}',
         '.mu-hero__body{position:relative;z-index:2;max-width:44vw;display:flex;flex-direction:column;align-items:flex-start}',
-        '.mu-hero__badge{display:inline-flex;align-items:center;padding:.28em .75em;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:.82em;font-weight:700;letter-spacing:.02em;margin-bottom:.65em}',
-        '.mu-hero__logo{margin-bottom:.55em;min-height:2.2em;display:flex;align-items:flex-end}',
-        '.mu-hero__logo img{display:block;max-width:26vw;max-height:115px;width:auto;height:auto;object-fit:contain;object-position:left bottom}',
-        '.mu-hero__title{font-size:2.4em;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:#fff;margin-bottom:.35em;text-shadow:0 2px 18px rgba(0,0,0,.45)}',
-        '.mu-hero__meta{display:flex;align-items:center;flex-wrap:wrap;font-size:.98em;font-weight:600;color:rgba(255,255,255,.88);margin-bottom:.5em}',
+        '.mu-hero__badge{display:inline-flex;align-items:center;padding:.26em .72em;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:.8em;font-weight:700;letter-spacing:.02em;margin-bottom:.6em}',
+        '.mu-hero__logo{margin-bottom:.5em;min-height:2em;display:flex;align-items:flex-end}',
+        '.mu-hero__logo img{display:block;max-width:25vw;max-height:105px;width:auto;height:auto;object-fit:contain;object-position:left bottom}',
+        '.mu-hero__title{font-size:2.3em;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:#fff;margin-bottom:.32em}',
+        '.mu-hero__meta{display:flex;align-items:center;flex-wrap:wrap;font-size:.96em;font-weight:600;color:rgba(255,255,255,.88);margin-bottom:.48em}',
         '.mu-hero__meta span{margin-right:.65em}',
-        '.mu-hero__pg{padding:.15em .45em;border:1.5px solid rgba(255,255,255,.55);border-radius:.3em;font-size:.8em;line-height:1.1}',
-        '.mu-hero__descr{font-size:.96em;line-height:1.42;color:rgba(255,255,255,.78);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:1.1em;max-width:38vw}',
+        '.mu-hero__descr{font-size:.94em;line-height:1.4;color:rgba(255,255,255,.78);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:1em;max-width:38vw}',
         '.mu-hero__actions{display:flex;align-items:center}',
-        '.mu-hero__btn{display:inline-flex;align-items:center;justify-content:center;height:2.85em;padding:0 1.65em;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:1em;font-weight:700;margin-right:.75em;transition:transform .18s ease,background-color .18s ease,color .18s ease}',
+        '.mu-hero__btn{display:inline-flex;align-items:center;justify-content:center;height:2.75em;padding:0 1.6em;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:.98em;font-weight:700;margin-right:.75em}',
         '.mu-hero__btn svg{width:1.15em;height:1.15em;margin-right:.5em;fill:currentColor}',
-        '.mu-hero__btn.focus,.mu-hero__btn.hover{background:#fff!important;color:#0b0c0e!important;transform:scale(1.04);box-shadow:0 10px 28px rgba(0,0,0,.45)}',
+        '.mu-hero__btn.focus,.mu-hero__btn.hover{background:#fff!important;color:#0b0c0e!important}',
         '.mu-hero-active .items-line:first-of-type{position:relative;z-index:2}',
-        '.mu-hero-active .items-line__title{font-size:1.32em!important;font-weight:700!important;letter-spacing:-.01em!important;color:#fff!important}'
+        '.mu-hero-active .items-line__title{font-size:1.28em!important;font-weight:700!important;letter-spacing:-.01em!important;color:#fff!important}'
     ].join('');
 
-    // ---------- Парящее боковое меню tvOS (как на фото 4-5) ----------
+    // ---------- Безопасный стиль бокового меню tvOS (не ломает позиционирование Lampa в MSX) ----------
     var MENU_TVOS_CSS = [
-        '.wrap__left{position:fixed!important;top:1.3em!important;left:1.3em!important;bottom:1.3em!important;width:15.5em!important;z-index:60!important;border-radius:1.45em!important;background:rgba(34,36,42,.92)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 24px 60px rgba(0,0,0,.72)!important;padding:1em .75em!important;box-sizing:border-box!important;transform:translateX(-120%)!important;opacity:0!important;transition:transform .26s cubic-bezier(.22,1,.36,1),opacity .2s ease!important;pointer-events:none!important}',
-        'body.menu--open .wrap__left{transform:translateX(0)!important;opacity:1!important;pointer-events:auto!important}',
-        '.wrap__left .menu__split{display:none!important}',
-        '.wrap__left .menu__list{padding:0!important}',
-        '.wrap__left .menu__item{display:flex!important;align-items:center!important;height:2.85em!important;padding:0 1em!important;margin-bottom:.25em!important;border-radius:999px!important;background:transparent!important;color:rgba(255,255,255,.82)!important;transition:background-color .16s ease,color .16s ease,transform .16s ease!important}',
-        '.wrap__left .menu__item .menu__ico{width:1.35em!important;height:1.35em!important;margin-right:.85em!important;display:flex!important;align-items:center!important;justify-content:center!important;opacity:.85}',
-        '.wrap__left .menu__item .menu__ico svg{width:1.25em!important;height:1.25em!important}',
-        '.wrap__left .menu__item .menu__text{font-size:1.05em!important;font-weight:600!important;letter-spacing:-.01em!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
-        '.wrap__left .menu__item.active{color:#fff!important;background:rgba(255,255,255,.1)!important}',
-        '.wrap__left .menu__item.focus,.wrap__left .menu__item.hover{background:#ffffff!important;color:#0b0c0e!important;box-shadow:0 8px 22px rgba(0,0,0,.35)!important}',
-        '.wrap__left .menu__item.focus .menu__ico,.wrap__left .menu__item.hover .menu__ico{opacity:1!important;color:#0b0c0e!important}',
-        '.wrap__left .menu__item.focus svg,.wrap__left .menu__item.hover svg,.wrap__left .menu__item.focus svg path,.wrap__left .menu__item.hover svg path{fill:#0b0c0e!important;stroke:#0b0c0e!important}',
-        '.mu-tvos-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:.35em .85em 1.05em;margin-bottom:.4em;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}',
-        '.mu-tvos-sidebar-brand{display:flex;align-items:center;font-weight:700;font-size:1.02em;letter-spacing:-.01em}',
-        '.mu-tvos-sidebar-brand span{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;background:rgba(255,255,255,.16);margin-right:.55em;font-size:.82em}',
-        '.mu-tvos-sidebar-time{font-size:.98em;font-weight:600;color:rgba(255,255,255,.85);font-variant-numeric:tabular-nums}',
-        'body.menu--open .wrap__content{transform:none!important;filter:brightness(.72);transition:filter .25s ease}'
+        '.menu__split{display:none!important}',
+        '.menu__list{padding:.35em 0!important}',
+        '.menu__item{border-radius:999px!important;margin-bottom:.2em!important;color:rgba(255,255,255,.84)!important}',
+        '.menu__item.active{color:#fff!important;background:rgba(255,255,255,.1)!important}',
+        '.menu__item.focus,.menu__item.hover{background:#ffffff!important;color:#0b0c0e!important}',
+        '.menu__item.focus .menu__ico,.menu__item.hover .menu__ico{opacity:1!important;color:#0b0c0e!important}',
+        '.menu__item.focus svg,.menu__item.hover svg,.menu__item.focus svg path,.menu__item.hover svg path{fill:#0b0c0e!important;stroke:#0b0c0e!important}'
     ].join('');
 
-    // ---------- Карточки Cardify + Apple TV (как на фото 3 и Cardify) ----------
+    // ---------- Карточки Cardify + Apple TV ----------
     var META_CSS = [
-        '.card--mu .card__view{background:#191b20;border-radius:var(--mu-r);overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.42)}',
+        '.card--mu .card__view{background:#181a1f;border-radius:var(--mu-r);overflow:hidden}',
         '.card--mu .card__view.mu-loaded{background:transparent}',
         '.card--mu .card__img{opacity:0;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:var(--mu-r)}',
         '.card--mu .card__img.mu-ready,body.light--version .card--mu .card__img{opacity:1}',
@@ -172,94 +162,94 @@
         '.card--mu .card__marker{right:.45em;top:.45em;left:auto;bottom:auto}',
         '.card--mu .card__icons{top:2.2em}',
         '.card--mu.card--tv .card__type{display:none}',
-        '.card--mu.card--tv .card__type.mu-ep{display:flex;box-sizing:border-box;left:.5em;top:.5em;padding:.32em .62em;border-radius:999px;color:#fff;background:rgba(15,17,22,.78);border:1px solid rgba(255,255,255,.16);font-size:.78em;font-weight:700;line-height:1;white-space:nowrap}',
-        '.card--mu .card__metadata{position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:0 .75em .65em;color:#fff;border-radius:var(--mu-r);pointer-events:none;background:linear-gradient(to top,rgba(8,9,12,.92) 0%,rgba(8,9,12,.68) 24%,rgba(8,9,12,.22) 44%,rgba(8,9,12,0) 64%)}',
+        '.card--mu.card--tv .card__type.mu-ep{display:flex;box-sizing:border-box;left:.5em;top:.5em;padding:.3em .6em;border-radius:999px;color:#fff;background:rgba(15,17,22,.82);border:1px solid rgba(255,255,255,.16);font-size:.76em;font-weight:700;line-height:1;white-space:nowrap}',
+        '.card--mu .card__metadata{position:absolute;left:0;top:0;right:0;bottom:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:0 .7em .6em;color:#fff;border-radius:var(--mu-r);pointer-events:none;background:linear-gradient(to top,rgba(8,9,12,.92) 0%,rgba(8,9,12,.65) 26%,rgba(8,9,12,.16) 46%,rgba(8,9,12,0) 65%)}',
         '.card--mu .card__metadata>*{flex-shrink:0}',
         '.card--wide .card__metadata{background:linear-gradient(to top,rgba(8,9,12,.88) 0%,rgba(8,9,12,0) 55%);z-index:1}',
-        '.metadata__genres{font-size:.8em;font-weight:600;opacity:.82;margin-bottom:.25em;letter-spacing:.01em}',
-        '.metadata__title{font-size:1.12em;font-weight:700;line-height:1.18;letter-spacing:-.01em;max-height:2.36em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 1px 6px rgba(0,0,0,.6)}',
-        '.metadata__bottom{margin-top:.38em;display:flex;align-items:center;justify-content:space-between;font-size:.88em;font-weight:700;line-height:1.1}',
+        '.metadata__genres{font-size:.78em;font-weight:600;opacity:.82;margin-bottom:.22em}',
+        '.metadata__title{font-size:1.08em;font-weight:700;line-height:1.18;letter-spacing:-.01em;max-height:2.36em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
+        '.metadata__bottom{margin-top:.35em;display:flex;align-items:center;justify-content:space-between;font-size:.86em;font-weight:700;line-height:1.1}',
         '.metadata__bottom>div{display:flex;align-items:center}',
-        '.metadata__rating{margin-right:.55em;color:#ffd60a}',
+        '.metadata__rating{margin-right:.5em;color:#ffd60a}',
         '.metadata__rating:before{content:"\\2605\\00a0"}',
         '.rating-excellent{color:#30d158}.rating-good{color:#64d2ff}.rating-average{color:#ffd60a}.rating-poor{color:#ff9f0a}.rating-terrible{color:#ff453a}',
-        '.metadata__quality{margin-right:.55em;padding:.12em .42em;border-radius:.32em;background:rgba(255,255,255,.14);font-size:.84em;letter-spacing:.03em;text-transform:uppercase}',
+        '.metadata__quality{margin-right:.5em;padding:.12em .4em;border-radius:.32em;background:rgba(255,255,255,.14);font-size:.82em;letter-spacing:.03em;text-transform:uppercase}',
         '.mu-q-4k{color:#30d158}.mu-q-hd{color:#64d2ff}.mu-q-ts{color:#ff453a}',
         '.mu-nocolor{color:#fff!important}',
         '.metadata__year{opacity:.78;font-weight:600}',
-        '.items-line__title{font-size:1.3em!important;font-weight:700!important;letter-spacing:-.015em!important}'
+        '.items-line__title{font-size:1.25em!important;font-weight:700!important;letter-spacing:-.01em!important}'
     ].join('');
 
     // ---------- Карточка фильма Apple TV (tvOS Full Screen) ----------
     var APPLE_CSS = [
         '.mu-apple .full-start-new__body{height:var(--mu-ap-h,82vh)}',
         '.mu-apple .full-start-new__right{display:flex;align-items:var(--mu-ap-al,flex-end)}',
-        '.mu-apple .full-start-new__title{font-size:2.65em;font-weight:800;line-height:1.12;letter-spacing:-.02em;margin-bottom:.42em}',
-        '.mu-ap__logo{margin-bottom:.65em}',
-        '.mu-ap__logo img{display:block;max-width:calc(34vw*var(--mu-logo,1));max-height:calc(165px*var(--mu-logo,1));width:auto;height:auto;object-fit:contain;object-position:left center}',
+        '.mu-apple .full-start-new__title{font-size:2.5em;font-weight:800;line-height:1.12;letter-spacing:-.02em;margin-bottom:.4em}',
+        '.mu-ap__logo{margin-bottom:.6em}',
+        '.mu-ap__logo img{display:block;max-width:calc(32vw*var(--mu-logo,1));max-height:calc(150px*var(--mu-logo,1));width:auto;height:auto;object-fit:contain;object-position:left center}',
         '.mu-ap__wrap{font-size:calc(100%*var(--mu-text,1))}',
-        '.mu-ap__meta{display:flex;align-items:center;color:rgba(255,255,255,.92);font-size:1.05em;font-weight:600;margin-bottom:.55em;line-height:1}',
-        '.mu-ap__net{display:inline-flex;align-items:center;margin-right:.9em}',
-        '.mu-ap__net img{display:block;max-height:1.05em;width:auto;-webkit-filter:brightness(0) invert(1);filter:brightness(0) invert(1)}',
-        '.mu-ap__meta .full-start__pg{margin:0 0 0 .75em;padding:.22em .5em;font-size:.82em;font-weight:700;border:1.5px solid rgba(255,255,255,.55);border-radius:.32em;line-height:1}',
-        '.mu-ap__ratings{display:flex;align-items:center;margin-bottom:.55em}',
-        '.mu-ap__ratings>div{display:flex;align-items:center;margin-right:1.1em;font-size:1.1em;font-weight:700}',
-        '.mu-ap__rl{margin-right:.42em;padding:.14em .42em;border-radius:.3em;background:rgba(255,255,255,.14);font-size:.72em;font-weight:700;letter-spacing:.03em;opacity:.9}',
-        '.mu-ap__tag{color:rgba(255,255,255,.85);font-style:italic;font-size:1.02em;line-height:1.38;margin-bottom:.48em;max-width:calc(var(--mu-w,38vw)*var(--mu-text,1))}',
-        '.mu-ap__dw{background:transparent;padding:.28em .55em;margin:0 0 .45em -.55em;border-radius:.75em;width:-webkit-fit-content;width:fit-content;transition:background-color .16s ease}',
-        '.mu-ap__dw.focus{background:rgba(255,255,255,.22)}',
-        '.mu-ap__descr{color:rgba(255,255,255,.84);font-size:1em;line-height:1.48;max-width:calc(var(--mu-w,38vw)*var(--mu-text,1));display:-webkit-box;-webkit-line-clamp:var(--mu-lines,3);-webkit-box-orient:vertical;overflow:hidden}',
+        '.mu-ap__meta{display:flex;align-items:center;color:rgba(255,255,255,.92);font-size:1.02em;font-weight:600;margin-bottom:.5em;line-height:1}',
+        '.mu-ap__net{display:inline-flex;align-items:center;margin-right:.85em}',
+        '.mu-ap__net img{display:block;max-height:1em;width:auto;-webkit-filter:brightness(0) invert(1);filter:brightness(0) invert(1)}',
+        '.mu-ap__meta .full-start__pg{margin:0 0 0 .7em;padding:.2em .48em;font-size:.8em;font-weight:700;border:1.5px solid rgba(255,255,255,.55);border-radius:.3em;line-height:1}',
+        '.mu-ap__ratings{display:flex;align-items:center;margin-bottom:.5em}',
+        '.mu-ap__ratings>div{display:flex;align-items:center;margin-right:1em;font-size:1.06em;font-weight:700}',
+        '.mu-ap__rl{margin-right:.4em;padding:.14em .4em;border-radius:.3em;background:rgba(255,255,255,.14);font-size:.72em;font-weight:700;letter-spacing:.03em;opacity:.9}',
+        '.mu-ap__tag{color:rgba(255,255,255,.85);font-style:italic;font-size:1em;line-height:1.35;margin-bottom:.45em;max-width:calc(var(--mu-w,38vw)*var(--mu-text,1))}',
+        '.mu-ap__dw{background:transparent;padding:.25em .5em;margin:0 0 .42em -.5em;border-radius:.7em;width:-webkit-fit-content;width:fit-content}',
+        '.mu-ap__dw.focus{background:rgba(255,255,255,.2)}',
+        '.mu-ap__descr{color:rgba(255,255,255,.84);font-size:.98em;line-height:1.45;max-width:calc(var(--mu-w,38vw)*var(--mu-text,1));display:-webkit-box;-webkit-line-clamp:var(--mu-lines,3);-webkit-box-orient:vertical;overflow:hidden}',
         '.focus .mu-ap__descr{color:#fff}',
-        '.mu-ap__info{display:flex;flex-wrap:wrap;align-items:center;color:rgba(255,255,255,.88);font-size:1em;font-weight:600;line-height:1.4;margin-bottom:.42em}',
-        '.mu-ap__info>span{margin-right:1.05em;white-space:nowrap}',
+        '.mu-ap__info{display:flex;flex-wrap:wrap;align-items:center;color:rgba(255,255,255,.88);font-size:.98em;font-weight:600;line-height:1.38;margin-bottom:.4em}',
+        '.mu-ap__info>span{margin-right:1em;white-space:nowrap}',
         '.mu-ap__info .mu-i-ends{opacity:.72}',
-        '.mu-ap__status{display:flex;align-items:center;color:rgba(255,255,255,.94);font-size:1em;font-weight:600;line-height:1.3;margin-bottom:.75em}',
-        '.mu-ap__dot{width:.58em;height:.58em;border-radius:50%;background:#30d158;margin-right:.52em;flex-shrink:0}',
+        '.mu-ap__status{display:flex;align-items:center;color:rgba(255,255,255,.94);font-size:.98em;font-weight:600;line-height:1.3;margin-bottom:.7em}',
+        '.mu-ap__dot{width:.56em;height:.56em;border-radius:50%;background:#30d158;margin-right:.5em;flex-shrink:0}',
         '.mu-ap__dot--end{background:#8e8e93}.mu-ap__dot--wait{background:#ffd60a}',
         '.mu-apple .full-start-new__buttons{display:flex;align-items:center;margin-top:.2em}',
-        '.mu-apple .full-start__button{height:2.95em!important;border-radius:999px!important;padding:0 1.45em!important;margin-right:.7em!important;background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff!important;font-weight:700!important;transition:transform .16s ease,background-color .16s ease,color .16s ease!important}',
+        '.mu-apple .full-start__button{height:2.85em!important;border-radius:999px!important;padding:0 1.4em!important;margin-right:.65em!important;background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff!important;font-weight:700!important}',
         '.mu-apple .full-start__button.button--play{background:rgba(255,255,255,.92)!important;color:#0b0c0e!important}',
         '.mu-apple .full-start__button.button--play svg,.mu-apple .full-start__button.button--play svg path{stroke:#0b0c0e!important}',
-        '.mu-apple .full-start__button.focus,.mu-apple .full-start__button.hover{background:#ffffff!important;color:#0b0c0e!important;transform:scale(1.05)!important;box-shadow:0 12px 30px rgba(0,0,0,.48)!important}',
+        '.mu-apple .full-start__button.focus,.mu-apple .full-start__button.hover{background:#ffffff!important;color:#0b0c0e!important}',
         '.mu-apple .full-start__button.focus svg,.mu-apple .full-start__button.hover svg,.mu-apple .full-start__button.focus svg path,.mu-apple .full-start__button.hover svg path{stroke:#0b0c0e!important}',
         '.mu-ap__left{flex-grow:1}.mu-ap__right{display:flex;align-items:flex-end;flex-direction:column;justify-content:flex-end;flex-shrink:0;position:relative;max-width:26vw}',
-        '.mu-ap__cast-line{margin-top:.75em;text-align:right;font-size:.92em;line-height:1.4;color:rgba(255,255,255,.78)}',
+        '.mu-ap__cast-line{margin-top:.7em;text-align:right;font-size:.9em;line-height:1.38;color:rgba(255,255,255,.78)}',
         '.mu-ap__cast-line b{color:rgba(255,255,255,.52);font-weight:600;margin-right:.35em}',
         '.mu-apple .full-start-new__reactions{margin:0;display:flex;flex-direction:column-reverse;align-items:flex-end}',
         '.mu-apple .full-start-new__reactions:not(.focus)>div:not(:first-child){display:none}',
         '.mu-apple .full-start-new__reactions.focus>div{margin-top:.5em}',
         '.mu-apple .full-start-new__reactions>div:first-child .reaction{display:flex!important;align-items:center!important;background-color:transparent!important}',
-        '.mu-apple .full-start-new__reactions>div:first-child .reaction__icon{background-color:rgba(255,255,255,.16)!important;border-radius:5em;padding:.5em;width:2.6em!important;height:2.6em!important}',
+        '.mu-apple .full-start-new__reactions>div:first-child .reaction__icon{background-color:rgba(255,255,255,.16)!important;border-radius:5em;padding:.5em;width:2.5em!important;height:2.5em!important}',
         '.mu-apple .full-start-new__rate-line{margin:0;height:0;overflow:hidden;opacity:0;pointer-events:none}',
         '.mu-apple .full-start__status{display:none}',
         '.mu-apple .full-start__background{height:calc(100% + 6em);left:0!important;width:100%!important;opacity:0!important;animation:none!important;transform:none!important}',
         '.mu-apple .full-start__background.loaded{opacity:1!important}',
         'body:not(.menu--open) .mu-apple .full-start__background{-webkit-mask-image:none;mask-image:none}',
         '.mu-ap__overlay:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:#0b0c0e;opacity:0}',
-        '.mu-apple .full-episode--small{width:20em!important;height:auto!important;margin-right:1.5em!important;background:none!important;display:flex!important;flex-direction:column!important}',
-        '.mu-apple .full-episode__img{padding-bottom:56.25%!important;border-radius:.85em!important;margin-bottom:.85em!important;background:rgba(255,255,255,.06)!important;position:relative!important;overflow:hidden!important}',
-        '.mu-apple .full-episode.focus .full-episode__img{box-shadow:0 0 0 .18em #fff,0 14px 30px rgba(0,0,0,.55)!important}',
-        '.mu-apple .full-episode__img img{border-radius:.85em!important;object-fit:cover!important}',
+        '.mu-apple .full-episode--small{width:19em!important;height:auto!important;margin-right:1.4em!important;background:none!important;display:flex!important;flex-direction:column!important}',
+        '.mu-apple .full-episode__img{padding-bottom:56.25%!important;border-radius:.8em!important;margin-bottom:.75em!important;background:rgba(255,255,255,.06)!important;position:relative!important;overflow:hidden!important}',
+        '.mu-apple .full-episode.focus .full-episode__img{box-shadow:0 0 0 .16em #fff!important}',
+        '.mu-apple .full-episode__img img{border-radius:.8em!important;object-fit:cover!important}',
         '.mu-apple .full-episode--next .full-episode__img:after{border:none!important}',
-        '.mu-apple .full-episode__time{position:absolute;bottom:.75em;left:.75em;background:rgba(0,0,0,.7);padding:.22em .55em;border-radius:999px;font-size:.82em;font-weight:700;color:#fff;z-index:2}',
+        '.mu-apple .full-episode__time{position:absolute;bottom:.7em;left:.7em;background:rgba(0,0,0,.72);padding:.2em .52em;border-radius:999px;font-size:.8em;font-weight:700;color:#fff;z-index:2}',
         '.mu-apple .full-episode__time:empty{display:none}',
         '.mu-apple .full-episode__body{position:static!important;display:flex!important;flex-direction:column!important;background:none!important;padding:0!important;opacity:.78}',
         '.mu-apple .full-episode.focus .full-episode__body{opacity:1}',
-        '.mu-apple .full-episode__num{font-size:.84em!important;font-weight:700!important;color:rgba(255,255,255,.58)!important;margin-bottom:.2em!important}',
-        '.mu-apple .full-episode__name{font-size:1.08em!important;font-weight:700!important;color:#fff!important;margin-bottom:.38em!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
-        '.mu-apple .full-episode__overview{font-size:.9em!important;line-height:1.4!important;color:rgba(255,255,255,.68)!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;height:2.8em!important;margin-bottom:.55em!important}',
-        '.mu-apple .full-episode__date{font-size:.84em!important;color:rgba(255,255,255,.5)!important}',
-        '.mu-apple .full-episode__viewed{top:.75em!important;right:.75em!important;background:rgba(0,0,0,.6)!important;border-radius:50%!important;padding:.3em!important}',
-        '.mu-apple .full-person{display:flex!important;flex-direction:column!important;align-items:center!important;width:10.5em!important;background:none!important;animation:none!important}',
-        '.mu-apple .full-person__photo{width:9.2em!important;height:9.2em!important;margin:0 0 .45em!important;border-radius:50%!important;overflow:hidden!important;background:rgba(255,255,255,.08)!important;flex-shrink:0!important}',
-        '.mu-apple .full-person.focus .full-person__photo{box-shadow:0 0 0 .18em #fff,0 12px 26px rgba(0,0,0,.5)}',
+        '.mu-apple .full-episode__num{font-size:.82em!important;font-weight:700!important;color:rgba(255,255,255,.58)!important;margin-bottom:.18em!important}',
+        '.mu-apple .full-episode__name{font-size:1.05em!important;font-weight:700!important;color:#fff!important;margin-bottom:.35em!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
+        '.mu-apple .full-episode__overview{font-size:.88em!important;line-height:1.38!important;color:rgba(255,255,255,.68)!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;height:2.7em!important;margin-bottom:.5em!important}',
+        '.mu-apple .full-episode__date{font-size:.82em!important;color:rgba(255,255,255,.5)!important}',
+        '.mu-apple .full-episode__viewed{top:.7em!important;right:.7em!important;background:rgba(0,0,0,.6)!important;border-radius:50%!important;padding:.28em!important}',
+        '.mu-apple .full-person{display:flex!important;flex-direction:column!important;align-items:center!important;width:10em!important;background:none!important;animation:none!important}',
+        '.mu-apple .full-person__photo{width:8.6em!important;height:8.6em!important;margin:0 0 .4em!important;border-radius:50%!important;overflow:hidden!important;background:rgba(255,255,255,.08)!important;flex-shrink:0!important}',
+        '.mu-apple .full-person.focus .full-person__photo{box-shadow:0 0 0 .16em #fff!important}',
         '.mu-apple .full-person__photo img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}',
         '.mu-apple.mu-poster-high .full-person__photo img{object-position:center calc(50% + 20px)!important}',
         '.mu-apple .full-person__photo img[src*="actor.svg"],.mu-apple .full-person__photo img[src*="img_broken.svg"]{object-position:center!important}',
         '.mu-apple .full-person__body{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;width:100%!important}',
         '.mu-apple .full-person__name,.mu-apple .full-person__role{width:100%;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
-        '.mu-apple .full-person__name{font-size:1.02em!important;font-weight:700!important;color:#fff!important}',
-        '.mu-apple .full-person__role{font-size:.88em!important;color:rgba(255,255,255,.62)!important}',
+        '.mu-apple .full-person__name{font-size:1em!important;font-weight:700!important;color:#fff!important}',
+        '.mu-apple .full-person__role{font-size:.86em!important;color:rgba(255,255,255,.62)!important}',
         '.mu-apple .full-person.focus .full-person__role{color:#fff!important}',
         '.mu-ov{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;pointer-events:none}',
         '.mu-ov.show{opacity:1;visibility:visible;pointer-events:all}',
@@ -317,9 +307,8 @@
         if (bd === 'off' || bd === 'hero') css.push('.background{opacity:0!important}');
         if (on('mu_light')) css.push('.items-line__title,.full-start__title,.full-start-new__title,.menu__text,.head__title{font-weight:300!important}');
 
-        // Белые/акцентные таблетки фокуса tvOS для списков и настроек
         var isWhiteAcc = acc.toLowerCase() === '#ffffff';
-        css.push(foc(FOCUSABLE, '') + '{background-color:' + acc + '!important;color:' + (isWhiteAcc ? '#0b0c0e' : '#fff') + '!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}');
+        css.push(foc(FOCUSABLE, '') + '{background-color:' + acc + '!important;color:' + (isWhiteAcc ? '#0b0c0e' : '#fff') + '!important}');
         if (isWhiteAcc) {
             css.push(foc(FOCUSABLE, ' *') + '{color:#0b0c0e!important}');
             css.push(foc(FOCUSABLE, ' svg') + ',' + foc(FOCUSABLE, ' svg path') + '{stroke:#0b0c0e!important}');
@@ -331,28 +320,27 @@
 
         if (meta) {
             css.push(META_CSS);
-            if (tr) css.push('.card--mu .card__img{transition:opacity .25s ease}');
+            if (tr) css.push('.card--mu .card__img{transition:opacity .22s ease}');
         }
         if (textMode === 'focus') {
             var tl = meta ? ['.metadata__title', '.metadata__genres'] : ['.card__title', '.card__age'];
-            css.push(tl.map(function (x) { return P + '.card ' + x; }).join(',') + '{opacity:0' + (tr ? ';transition:opacity .16s ease' : '') + '}');
+            css.push(tl.map(function (x) { return P + '.card ' + x; }).join(',') + '{opacity:0}');
             css.push(tl.map(function (x) { return fsel('.card', x); }).join(',') + '{opacity:1}');
         }
 
-        // Рамка и масштаб карточек в стиле Apple TV / Cardify
         var frame = str('mu_frame'), FR = '.card.focus .card__view::after,.card.hover .card__view::after';
         var sc = fx ? (SCALE[str('mu_scale')] || null) : null;
-        var GAP = frame === 'tvos' ? '.26em' : '.3em';
-        var FW = frame === 'tvos' ? '.16em' : ((frame === 'thin' || frame === 'none') ? '.12em' : '.28em');
+        var GAP = frame === 'tvos' ? '.22em' : '.28em';
+        var FW = frame === 'tvos' ? '.15em' : ((frame === 'thin' || frame === 'none') ? '.12em' : '.26em');
         if (frame === 'none' && sc) css.push(FR + '{display:none!important}');
         else {
             if (meta) {
                 css.push('.card--mu.focus .card__view::after,.card--mu.hover .card__view::after{display:none!important}');
-                css.push('.card--mu.focus .card__view,.card--mu.hover .card__view{box-shadow:0 0 0 ' + GAP + ' ' + (bg ? bg[0] : '#0b0c0e') + ',0 0 0 calc(' + GAP + ' + ' + FW + ') ' + acc + ',0 18px 38px rgba(0,0,0,.68)!important}');
+                css.push('.card--mu.focus .card__view,.card--mu.hover .card__view{box-shadow:0 0 0 ' + GAP + ' ' + (bg ? bg[0] : '#0b0c0e') + ',0 0 0 calc(' + GAP + ' + ' + FW + ') ' + acc + '!important}');
             }
             css.push(FR + '{top:-' + GAP + '!important;left:-' + GAP + '!important;right:-' + GAP + '!important;bottom:-' + GAP + '!important;box-sizing:border-box!important;border-width:' + FW + '!important;border-radius:calc(var(--mu-r) + ' + GAP + ')!important;border-color:' + acc + '!important}');
         }
-        if (sc) { css.push('.card .card__view{transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}'); css.push('.card.focus .card__view,.card.hover .card__view{transform:scale(' + sc + ')}'); }
+        if (sc) { css.push('.card.focus .card__view,.card.hover .card__view{transform:scale(' + sc + ')}'); }
 
         if (menuMode === 'tvos') {
             css.push(MENU_TVOS_CSS);
@@ -373,11 +361,11 @@
             if (!on('mu_ap_type')) css.push('.mu-ap__mt{display:none!important}');
             if (!on('mu_ap_net')) css.push('.mu-ap__net{display:none!important}');
             if (!on('mu_ap_age')) css.push('.mu-apple .full-start__pg{display:none!important}');
-            css.push('.mu-apple .full-start__background{transition:' + (tr ? 'opacity .5s ease-out' : 'none') + '!important}');
-            css.push(RVL.join(',') + '{opacity:0' + (fx ? ';-webkit-transform:translateY(14px);transform:translateY(14px)' : '') + (tr ? ';transition:opacity .35s ease' + (fx ? ',transform .35s ease' : '') : '') + '}');
+            if (!on('mu_ap_cast_line')) css.push('.mu-ap__cast-line{display:none!important}');
+            if (!on('mu_ap_details')) css.push('.mu-apple .full-start-new__details,.mu-apple .full-start-new__head{display:none!important}');
+            css.push('.mu-apple .full-start__background{transition:' + (tr ? 'opacity .4s ease-out' : 'none') + '!important}');
+            css.push(RVL.join(',') + '{opacity:0' + (fx ? ';-webkit-transform:translateY(12px);transform:translateY(12px)' : '') + '}');
             css.push(each(RVL, '.show') + '{opacity:1;-webkit-transform:none;transform:none}');
-            if (tr) css.push('.mu-ap__overlay:after{transition:opacity .3s ease}.mu-ov{transition:opacity .2s ease,visibility .2s}');
-            if (fx) css.push('.mu-apple .full-episode--small,.mu-apple .full-person{transition:transform .22s ease}.mu-apple .full-episode--small.focus{transform:scale(1.03)}.mu-apple .full-person.focus{transform:scale(1.06)}');
             if (!on('mu_ap_rate')) css.push('.mu-ap__ratings{display:none!important}');
         }
         if (str('mu_btn') === 'focus') {
@@ -402,25 +390,6 @@
     }
     var schedule = debounce(apply, 40);
 
-    // ---------- Парящее боковое меню tvOS (часы и шапка внутри меню) ----------
-    var sidebarTimer = null;
-    function initTvosSidebar() {
-        if (str('mu_menu') !== 'tvos') return;
-        var left = document.querySelector('.wrap__left');
-        if (!left || left.querySelector('.mu-tvos-sidebar-head')) return;
-        var head = el('div', 'mu-tvos-sidebar-head');
-        head.innerHTML = '<div class="mu-tvos-sidebar-brand"><span></span>Apple TV</div><div class="mu-tvos-sidebar-time"></div>';
-        left.insertBefore(head, left.firstChild);
-        var timeEl = head.querySelector('.mu-tvos-sidebar-time');
-        function tick() {
-            var d = new Date();
-            timeEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
-        }
-        tick();
-        if (sidebarTimer) clearInterval(sidebarTimer);
-        sidebarTimer = setInterval(tick, 15000);
-    }
-
     // ---------- Hero-секция на главном экране (tvOS Home) ----------
     var HERO = { el: null, bg: null, img: null, card: null, act: null };
     function destroyHero() {
@@ -429,6 +398,7 @@
         HERO.el = null; HERO.bg = null; HERO.img = null; HERO.card = null; HERO.act = null;
     }
     function getCachedLogo(type, id, cb) {
+        if (lite()) return cb(null);
         var key = 'l_' + type + '_' + id, c = lCache.get(key);
         if (c !== null) return cb(c || null);
         $.get(logoApi(type, id), function (d) {
@@ -473,16 +443,14 @@
 
         var bp = card.backdrop_path || card.poster_path;
         if (bp && HERO.img) {
-            var bUrl = Lampa.TMDB.image('t/p/' + str('mu_slide_q') + bp);
+            var q = lite() ? 'w780' : str('mu_slide_q');
+            var bUrl = Lampa.TMDB.image('t/p/' + q + bp);
             var pre = new Image();
             pre.onload = function () {
                 if (!HERO.card || HERO.card.id !== curId || !HERO.img) return;
                 HERO.img.classList.remove('show');
-                setTimeout(function () {
-                    if (!HERO.img) return;
-                    HERO.img.src = bUrl;
-                    HERO.img.classList.add('show');
-                }, 80);
+                HERO.img.src = bUrl;
+                HERO.img.classList.add('show');
             };
             pre.src = bUrl;
         }
@@ -553,9 +521,9 @@
     }
 
     var queue = [], active = 0, qPending = {}, pPending = {};
-    function limit() { return lite() ? 3 : 6; }
+    function limit() { return lite() ? 2 : 5; }
     function pump() { while (active < limit() && queue.length) { active++; queue.shift()(function () { active--; pump(); }); } }
-    function task(fn, first) { if (queue.length >= (lite() ? 64 : 128)) return false; if (first) queue.unshift(fn); else queue.push(fn); pump(); return true; }
+    function task(fn, first) { if (queue.length >= (lite() ? 40 : 120)) return false; if (first) queue.unshift(fn); else queue.push(fn); pump(); return true; }
 
     function getQuality(card, cb) {
         var key = cardKey(card); if (!key) return;
@@ -825,9 +793,9 @@
         t = setInterval(function () {
             n++;
             if (!alive(act)) return stop();
-            if ($b.hasClass('loaded') || n > 30) {
+            if ($b.hasClass('loaded') || n > 25) {
                 stop();
-                setTimeout(function () { if (alive(act)) { $b.addClass('mu-shown'); cb(); } }, 250);
+                setTimeout(function () { if (alive(act)) { $b.addClass('mu-shown'); cb(); } }, 180);
             }
         }, 100);
     }
@@ -906,7 +874,7 @@
     }
 
     // ---------- окно «Подробнее» ----------
-    function closeOverlay() { var o = $('.mu-ov'); if (!o.length) return; o.removeClass('show'); setTimeout(function () { Lampa.Controller.toggle('content'); }, 250); }
+    function closeOverlay() { var o = $('.mu-ov'); if (!o.length) return; o.removeClass('show'); setTimeout(function () { Lampa.Controller.toggle('content'); }, 220); }
     function openOverlay() {
         var o = $('.mu-ov'); if (!o.length) return;
         var box = o.find('.mu-ov__content');
@@ -962,10 +930,9 @@
         var sh = on('mu_ap_series') ? statusHtml(card, t) : '';
         if (sh) $r.find('.mu-ap__status').html(sh); else $r.find('.mu-ap__status').remove();
 
-        // Справа снизу — актёры в духе Apple TV (как на фото 1-2: «В ролях: ...»)
         var pr = (data && data.persons) || card.credits || {}, castStr = names(pr.cast || [], 3, 'name');
         var $cl = $r.find('.mu-ap__cast-line');
-        if (castStr) $cl.html('<b>' + esc(t.cast) + '</b> ' + esc(castStr)); else $cl.remove();
+        if (on('mu_ap_cast_line') && castStr) $cl.html('<b>' + esc(t.cast) + '</b> ' + esc(castStr)); else $cl.remove();
 
         whenBg(act, function () {
             if (!alive(act)) return;
@@ -1001,7 +968,7 @@
 
     // ---------- фон страницы: слайдшоу и трейлер ----------
     function hiresBackdrop(e, $r) {
-        var q = str('mu_slide_q'), bg = $r.find('img.full-start__background'), m = e.data && (e.data.movie || e.data.tv) || (e.object && e.object.card), p = m && m.backdrop_path;
+        var q = lite() ? 'w780' : str('mu_slide_q'), bg = $r.find('img.full-start__background'), m = e.data && (e.data.movie || e.data.tv) || (e.object && e.object.card), p = m && m.backdrop_path;
         if (!p || !bg.length) return;
         var url = Lampa.TMDB.image('t/p/' + q + p);
         bg[0].onerror = function () { this.onerror = null; this.src = './img/img_broken.svg'; };
@@ -1010,14 +977,14 @@
     function slides(e, $r, act) {
         var m = e.data.movie || e.data.tv || (e.object && e.object.card); if (!m || !m.id) return;
         var type = (e.object && e.object.method === 'tv') || (m.name && !m.title) ? 'tv' : 'movie';
-        var lang = Lampa.Storage.field('tmdb_lang') || 'uk', q = str('mu_slide_q'), ms = parseInt(str('mu_slide_time'), 10) || 8000;
+        var lang = Lampa.Storage.field('tmdb_lang') || 'uk', q = lite() ? 'w780' : str('mu_slide_q'), ms = parseInt(str('mu_slide_time'), 10) || 8000;
         Lampa.Api.sources.tmdb.get(type + '/' + m.id + '/images?include_image_language=' + lang + ',xx,null,en', {}, function (res) {
             if (!res || !res.backdrops || !res.backdrops.length || !alive(act)) return;
             var clean = [], lg = [], oth = [];
             res.backdrops.forEach(function (b) { var l = b.iso_639_1; if (!l || l === 'xx' || l === 'null') clean.push(b); else if (l === lang) lg.push(b); else oth.push(b); });
             var list = clean; if (list.length < 3) list = list.concat(lg);
             if (list.length < 3) { oth.sort(function (a, b) { return (b.vote_average || 0) - (a.vote_average || 0); }); list = list.concat(oth); }
-            list = list.slice(0, 12); if (list.length < 2) return;
+            list = list.slice(0, 10); if (list.length < 2) return;
             var idx = 0, dead = false, tm;
             function stop() { dead = true; if (tm) { clearInterval(tm); tm = null; } }
             onDestroy(act, stop);
@@ -1029,9 +996,9 @@
                 var im = new Image();
                 im.onload = function () {
                     if (dead || !alive(act)) return;
-                    var $n = $cur.clone(); $n.attr('src', url); setOp($n[0], 0, 'opacity 1.2s ease-in-out'); $cur.after($n);
-                    void $n[0].offsetHeight; setOp($n[0], 1); setOp($cur[0], 0, 'opacity 1.2s ease-in-out');
-                    setTimeout(function () { $cur.remove(); }, 1300);
+                    var $n = $cur.clone(); $n.attr('src', url); setOp($n[0], 0, 'opacity 1s ease-in-out'); $cur.after($n);
+                    void $n[0].offsetHeight; setOp($n[0], 1); setOp($cur[0], 0, 'opacity 1s ease-in-out');
+                    setTimeout(function () { $cur.remove(); }, 1100);
                 };
                 im.onerror = function () {}; im.src = url;
             }, ms);
@@ -1298,7 +1265,7 @@
         var PCT = { 70: '70%', 85: '85%', 100: 'Обычный', 120: '120%', 150: '150%' };
 
         trig('mu_enabled', 'Apple TV интерфейс', 'Выключи, чтобы вернуть стандартный вид (карточка фильма и метки — после перезапуска)');
-        sel('mu_perf', 'Режим работы', { auto: 'Авто', lite: 'Лёгкий (старые ТВ)', full: 'Полный' }, 'Авто: на Samsung до 2022 года включается лёгкий режим');
+        sel('mu_perf', 'Режим работы', { auto: 'Авто (Samsung TU7092)', lite: 'Лёгкий (до 2022 / MSX)', full: 'Полный' }, 'Для Samsung UE43TU7092UXXH (2020) по умолчанию включён бережный режим');
         sel('mu_preset', 'Готовый стиль', { none: 'Выбрать…', tvos: 'Apple TV (tvOS)', oled: 'OLED чёрный', classic: 'Как в Lampa' }, 'Применяет набор настроек целиком');
         button('mu_reset', 'Сбросить настройки', 'Вернуть значения по умолчанию', resetAll);
 
@@ -1309,8 +1276,8 @@
         sel('mu_radius', 'Скругление', { tvos: 'Apple TV (tvOS)', soft: 'Лёгкое', round: 'Сильное', sharp: 'Без скругления', def: 'Как в Lampa' });
         sel('mu_backdrop', 'Фоновая картинка', { hero: 'Как в Apple TV', dim: 'Приглушить', off: 'Убрать', def: 'Как в Lampa' });
         trig('mu_light', 'Тонкие заголовки');
-        sel('mu_motion', 'Анимации', { auto: 'Авто', full: 'Полные', lite: 'Лёгкие', off: 'Выключены' }, 'Авто: на старых ТВ — лёгкие');
-        sel('mu_imgq', 'Качество картинок TMDB', { def: 'Как в Lampa', low: 'Низкое', medium: 'Среднее', high: 'Высокое (тяжело для старых ТВ)' });
+        sel('mu_motion', 'Анимации', { auto: 'Авто', full: 'Полные', lite: 'Лёгкие', off: 'Выключены' }, 'На ТВ до 2022 года лучше держать Лёгкие или Выключены');
+        sel('mu_imgq', 'Качество картинок TMDB', { def: 'Как в Lampa', low: 'Низкое (быстро для ТВ)', medium: 'Среднее', high: 'Высокое (тяжело для ТВ)' });
 
         title('Карточки (Cardify)');
         trig('mu_meta', 'Информация на постере', 'Название, рейтинг, качество и год прямо на постере (после перезапуска)');
@@ -1321,21 +1288,12 @@
         trig('mu_m_genres', 'Жанры');
         trig('mu_m_episode', 'Номер последней серии', 'Дополнительный запрос на каждую карточку сериала');
         trig('mu_m_color', 'Цветные оценки');
-        trig('mu_poster', 'Постер без текста', 'Подменяет постер на версию без надписей. На старых ТВ лучше выключить');
-        sel('mu_frame', 'Рамка выбранной', { tvos: 'Apple TV (ореол)', thin: 'Тонкая', def: 'Обычная', none: 'Нет (только увеличение)' });
-        sel('mu_scale', 'Увеличение выбранной', { s: 'Как в tvOS', m: 'Заметное', none: 'Нет' }, 'В лёгком режиме не используется');
+        trig('mu_poster', 'Постер без текста', 'Подменяет постер на версию без надписей. На ТВ до 2022 лучше выключить');
+        sel('mu_frame', 'Рамка выбранной', { tvos: 'Apple TV (ореол)', thin: 'Тонкая', def: 'Обычная', none: 'Нет' });
+        sel('mu_scale', 'Увеличение выбранной', { none: 'Нет (плавно для ТВ)', s: 'Как в tvOS', m: 'Заметное' }, 'На ТВ до 2022 года «Нет» работает быстрее и без рывков');
 
-        title('Страница фильма');
+        title('Карточка фильма: что показывать');
         sel('mu_full', 'Вид страницы', { apple: 'Apple TV (только ТВ)', def: 'Как в Lampa' }, 'После перезапуска');
-        sel('mu_ap_align', 'Положение информации', { bottom: 'Снизу', center: 'По центру' });
-        sel('mu_ap_h', 'Высота блока', { '72': 'Низкий', '82': 'Обычный', '90': 'Высокий' });
-        sel('mu_ap_w', 'Ширина текста', { '32': 'Узкая', '38': 'Обычная', '46': 'Широкая' });
-        sel('mu_ap_lines', 'Строк в описании', { '2': '2', '3': '3', '4': '4', '6': '6' });
-        sel('mu_ap_dim', 'Затемнение фона', { soft: 'Слабое', normal: 'Обычное', strong: 'Сильное' });
-        sel('mu_ap_logo', 'Размер логотипа', PCT);
-        sel('mu_ap_text', 'Размер текста', PCT);
-
-        title('Страница фильма: что показывать');
         trig('mu_ap_type', 'Тип и жанры', 'Строка «Фильм · Жанр · Жанр»');
         trig('mu_ap_net', 'Логотип студии или канала');
         trig('mu_ap_age', 'Возрастной рейтинг');
@@ -1345,13 +1303,22 @@
         trig('mu_ap_overlay', 'Окно «Подробнее»', 'Нажми на описание: режиссёр, актёры, студии, страны, бюджет и сборы');
         trig('mu_ap_facts', 'Год, длительность, «закончится в»', 'Строка фактов под описанием');
         trig('mu_ap_series', 'Статус и следующая серия', 'Выходит или завершён, дата новой серии');
+        trig('mu_ap_cast_line', 'Строка «В ролях» справа снизу', 'Убирает список актёров справа внизу карточки');
+        trig('mu_ap_details', 'Режиссёр и детали фильма', 'Убирает блок с режиссёром и доп. деталями карточки');
 
-        title('Страница фильма: кнопки и блоки');
+        title('Карточка фильма: вид, кнопки и блоки');
+        sel('mu_ap_align', 'Положение информации', { bottom: 'Снизу', center: 'По центру' });
+        sel('mu_ap_h', 'Высота блока', { '72': 'Низкий', '82': 'Обычный', '90': 'Высокий' });
+        sel('mu_ap_w', 'Ширина текста', { '32': 'Узкая', '38': 'Обычная', '46': 'Широкая' });
+        sel('mu_ap_lines', 'Строк в описании', { '2': '2', '3': '3', '4': '4', '6': '6' });
+        sel('mu_ap_dim', 'Затемнение фона', { soft: 'Слабое', normal: 'Обычное', strong: 'Сильное' });
+        sel('mu_ap_logo', 'Размер логотипа', PCT);
+        sel('mu_ap_text', 'Размер текста', PCT);
         sel('mu_btn', 'Подписи кнопок', { always: 'Всегда (как в tvOS)', focus: 'При выборе' });
         trig('mu_ap_b_book', 'Кнопка «Закладки»', 'После перезапуска');
         trig('mu_ap_b_react', 'Кнопка «Реакции»', 'После перезапуска');
-        trig('mu_sec_persons', 'Блок «Актёры»');
-        trig('mu_sec_episodes', 'Блок «Серии»');
+        trig('mu_sec_persons', 'Блок «Актёры» (режиссёр и каст)', 'Скрывает горизонтальный блок актёров и создателей');
+        trig('mu_sec_episodes', 'Блок «Серии»', 'Скрывает сезоны и эпизоды');
         trig('mu_sec_recs', 'Блок «Рекомендации»');
         trig('mu_sec_similar', 'Блок «Похожие»');
         trig('mu_sec_collection', 'Блок «Коллекция»');
@@ -1363,16 +1330,16 @@
         sel('mu_ov_fs', 'Размер шрифта', { '90': 'Мельче', '100': 'Обычный', '115': 'Крупнее' });
 
         title('Фон страницы фильма');
-        sel('mu_bgmode', 'Режим фона', { off: 'Статичный', slides: 'Слайдшоу', trailer: 'Трейлер без звука' }, 'Слайдшоу и трейлер заметно грузят старые ТВ');
+        sel('mu_bgmode', 'Режим фона', { off: 'Статичный (рекомендуется для ТВ)', slides: 'Слайдшоу', trailer: 'Трейлер без звука' });
         sel('mu_slide_time', 'Интервал слайдов', { '5000': '5 с', '8000': '8 с', '10000': '10 с', '15000': '15 с' });
-        sel('mu_slide_q', 'Качество фона', { w780: 'Стандартное', w1280: 'Высокое', original: 'Оригинал' });
+        sel('mu_slide_q', 'Качество фона', { w780: 'Стандартное (780p)', w1280: 'Высокое (1280p)', original: 'Оригинал' });
 
         title('Поиск');
         trig('mu_suggest', 'Подсказки поиска', 'Показывать варианты при вводе');
         sel('mu_suggest_min', 'Минимум символов', { '2': '2', '3': '3', '4': '4' });
 
         title('Меню и шапка');
-        sel('mu_menu', 'Стиль меню', { tvos: 'Парящее Apple TV', min: 'Минимальный', def: 'Как в Lampa' });
+        sel('mu_menu', 'Стиль меню', { tvos: 'Apple TV (белый фокус)', min: 'Минимальный', def: 'Как в Lampa' });
         trig('mu_logo', 'Логотип'); trig('mu_clock', 'Часы'); trig('mu_head_dim', 'Приглушать иконки шапки');
 
         title('Данные');
@@ -1387,8 +1354,8 @@
     // ---------- запуск ----------
     function migrate() {
         var prev = Lampa.Storage.get('muv', '');
-        if (prev === '7.0-atv') return;
-        Lampa.Storage.set('muv', '7.0-atv');
+        if (prev === '7.2-atv') return;
+        Lampa.Storage.set('muv', '7.2-atv');
         Lampa.Storage.set('mu_bg', 'tvos');
         Lampa.Storage.set('mu_accent', 'white');
         Lampa.Storage.set('mu_radius', 'tvos');
@@ -1396,32 +1363,31 @@
         Lampa.Storage.set('mu_frame', 'tvos');
         Lampa.Storage.set('mu_text', 'focus');
         Lampa.Storage.set('mu_btn', 'always');
-        if (LITE) {
-            Lampa.Storage.set('mu_bgmode', 'off');
-            Lampa.Storage.set('mu_poster', false);
-            Lampa.Storage.set('mu_scale', 'none');
-            Lampa.Storage.set('mu_motion', 'auto');
-        }
+        Lampa.Storage.set('mu_perf', 'auto');
+        Lampa.Storage.set('mu_bgmode', 'off');
+        Lampa.Storage.set('mu_poster', false);
+        Lampa.Storage.set('mu_scale', 'none');
+        Lampa.Storage.set('mu_motion', 'off');
+        Lampa.Storage.set('mu_imgq', 'low');
     }
     function start() {
         TV = !!(Lampa.Platform && Lampa.Platform.screen && Lampa.Platform.screen('tv'));
         LITE = detectLite();
-        var fast = TV && !LITE;
         DEF = merge(BASE, {
             mu_enabled: true,
             mu_preset: 'none',
             mu_full: TV ? 'apple' : 'def',
-            mu_bgmode: fast ? 'slides' : 'off',
-            mu_imgq: fast ? 'medium' : 'def',
-            mu_poster: !LITE,
-            mu_scale: LITE ? 'none' : 's',
+            mu_bgmode: 'off',
+            mu_imgq: 'low',
+            mu_poster: false,
+            mu_scale: 'none',
             mu_hero_home: TV
         });
         try { migrate(); } catch (em) { log('migrate', em); }
         appleOn = on('mu_enabled') && TV && str('mu_full') === 'apple';
-        qCache = new Cache('muc_quality', 600, 864e5);
-        pCache = new Cache('muc_poster', 800, 432e5);
-        lCache = new Cache('muc_logos', 400, 864e5);
+        qCache = new Cache('muc_quality', 400, 864e5);
+        pCache = new Cache('muc_poster', 600, 432e5);
+        lCache = new Cache('muc_logos', 300, 864e5);
 
         try { addSettings(); } catch (e) { log('settings', e); }
         Lampa.Storage.listener.follow('change', function (e) {
@@ -1439,8 +1405,7 @@
             }
         });
         try { sgInit(); } catch (e4) { log('suggest', e4); }
-        try { initTvosSidebar(); } catch (e5) { log('sidebar', e5); }
-        try { var mq = window.matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', schedule); } catch (e6) {}
+        try { var mq = window.matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', schedule); } catch (e5) {}
         apply();
     }
 
